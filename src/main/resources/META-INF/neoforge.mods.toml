@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="AGPL-3.0-or-later"
+
+[[mods]]
+modId="ae2_tagcraft"
+version="1.0.0"
+displayName="AE2 Tag Craft"
+authors="xing_yu_dragon"
+description='''
+AE2 Tag Craft —— 让 AE2 样板支持标签（tag）输入与产物，
+按标签池参与合成计算与自动发货。
+'''
+
+[[mixins]]
+config="ae2_tagcraft.mixins.json"
+
+[[dependencies.ae2_tagcraft]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.248,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ae2_tagcraft]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.22)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.ae2_tagcraft]]
+    modId="ae2"
+    type="required"
+    versionRange="[19.2.18,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# 软依赖声明保留；ECO 适配列入后续兼容计划
+[[dependencies.ae2_tagcraft]]
+    modId="neoecoae"
+    type="optional"
+    versionRange="[21.2.3,)"
+    ordering="AFTER"
+    side="BOTH"

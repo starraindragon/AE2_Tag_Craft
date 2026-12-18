@@ -1,0 +1,47 @@
+{
+    "required":  true,
+    "minVersion":  "0.8",
+    "package":  "com.xing_yu_dragon.ae2tagcraft.mixin",
+    "compatibilityLevel":  "JAVA_21",
+    "mixins":  [
+                   "PatternDetailsHelperMixin",
+                   "PatternEncodingTermMenuMixin",
+                   "EncodedPatternItemMixin",
+                   "CraftingTreeNodeMixin",
+                   "CraftingTreeProcessMixin",
+                   "CraftingPlanSummaryMixin",
+                   "AEBaseMenuInvoker",
+                   "CraftingCalculationAccessor",
+                   "CraftingCalculationInvoker",
+                   "CraftingTreeProcessAccessor",
+                   "AECraftingPatternAccessor",
+                   "SmithingTransformRecipeAccessor",
+                   "SmithingTrimRecipeAccessor",
+                   "CraftingTreeNodeInvoker",
+                   "ExecutingCraftingJobAccessor",
+                   "CraftingCpuLogicInvoker",
+                   "CraftingCpuLogicMixin",
+                   "ElapsedTimeTrackerInvoker",
+                   "TaskProgressAccessor",
+                   "CraftAmountMenuMixin",
+                   "CraftAmountMenuInvoker",
+                   "NetworkCraftingProvidersAccessor",
+                   "NetworkCraftingProvidersProviderStateMixin",
+                   "CraftingCalculationMixin",
+                   "CraftingSimulationStateMixin"
+               ],
+    "injectors":  {
+                      "defaultRequire":  1
+                  },
+    "client":  [
+                   "PatternEncodingTermScreenMixin",
+                   "SetProcessingPatternAmountScreenMixin",
+                   "ScreenStyleMixin",
+                   "AbstractContainerScreenMixin",
+                   "AbstractContainerScreenAccessor",
+                   "AEBaseScreenAccessor",
+                   "AESubScreenInvoker",
+                   "CraftAmountScreenMixin",
+                   "CraftAmountScreenAccessor"
+               ]
+}

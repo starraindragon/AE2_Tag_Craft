@@ -1,0 +1,22 @@
+{
+  "ae2_tagcraft.screen.select_tag": "Select Tag",
+  "ae2_tagcraft.hint.click_scroll": "Click to select · Scroll to page",
+  "ae2_tagcraft.empty.no_tags_for_item": "This item has no usable item tags",
+  "ae2_tagcraft.empty.no_producible_tag": "No pattern in the network can directly produce a tag",
+  "ae2_tagcraft.button.back": "Back",
+  "ae2_tagcraft.button.restore_normal": "Restore Normal Item",
+  "ae2_tagcraft.button.replace_with_tag": "Replace With Tag Item",
+  "ae2_tagcraft.button.convert_to_tag": "Request Tag",
+  "ae2_tagcraft.tooltip.convert_to_tag": "Any item from the tag may be returned",
+  "ae2_tagcraft.tooltip.tag_request_header": "Request any one item from this tag",
+  "ae2_tagcraft.tooltip.more_members": "… %s in total",
+  "ae2_tagcraft.tooltip.tag_substitution_on": "Tag substitution enabled",
+  "ae2_tagcraft.tooltip.tag_substitution_on.desc": "Encode tag ingredients as tag demands; any member item can satisfy them.",
+  "ae2_tagcraft.tooltip.tag_substitution_off": "Tag substitution disabled",
+  "ae2_tagcraft.tooltip.tag_substitution_off.desc": "Encode only the specific items, without tag substitution.",
+  "ae2_tagcraft.tooltip.tag_requirement": "Tag Requirement",
+  "ae2_tagcraft.tooltip.tag_output": "Tag Output",
+  "ae2_tagcraft.tooltip.tag_key.members": "Item Tag · %s members",
+  "ae2_tagcraft.key_type": "Item Tag",
+  "ae2_tagcraft.message.no_producible_tag": "No pattern in the network can directly produce this tag"
+}

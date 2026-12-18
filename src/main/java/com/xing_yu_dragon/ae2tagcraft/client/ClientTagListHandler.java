@@ -1,0 +1,24 @@
+package com.xing_yu_dragon.ae2tagcraft.client;
+
+import com.xing_yu_dragon.ae2tagcraft.mixin.CraftAmountScreenAccessor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.List;
+
+/** 只在客户端加载：把服务端返回的可转换标签列表显示为选择界面。 */
+public final class ClientTagListHandler {
+
+    private ClientTagListHandler() {
+    }
+
+    public static void handle(List<ResourceLocation> tags) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen screen = mc.screen;
+        if (screen instanceof CraftAmountScreenAccessor accessor && screen instanceof Screen parent) {
+            int amount = accessor.ae2tagcraft$getAmountWidget().getIntValue().orElse(1);
+            mc.setScreen(new TagRequestPickerScreen(parent, tags, amount));
+        }
+    }
+}
