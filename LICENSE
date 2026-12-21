@@ -6,7 +6,10 @@ available, tag outputs count every produced member toward the tag pool.
 
 Copyright (C) 2026 xing_yu_dragon
 
-This mod is licensed under the GNU Affero General Public License v3.0 or later.
+This mod, including its original source code, assets, data packs, and
+documentation, is licensed under the GNU Affero General Public License
+v3.0 or later, except for third-party files that remain under their own
+licenses.
 It links against (but does not redistribute) Applied Energistics 2 and GuideME;
 all rights to those projects remain with their respective authors.
 

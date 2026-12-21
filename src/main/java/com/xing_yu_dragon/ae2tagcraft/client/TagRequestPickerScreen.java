@@ -29,6 +29,9 @@ public class TagRequestPickerScreen extends Screen {
     private final Screen parent;
     private final List<ResourceLocation> tags;
     private final int amount;
+    private final boolean configMode;
+    private final int configSlot;
+    private final String currentTag;
     private int scroll;
 
     public TagRequestPickerScreen(Screen parent, List<ResourceLocation> tags, int amount) {
@@ -36,10 +39,28 @@ public class TagRequestPickerScreen extends Screen {
         this.parent = parent;
         this.tags = List.copyOf(tags);
         this.amount = Math.max(1, amount);
+        this.configMode = false;
+        this.configSlot = -1;
+        this.currentTag = "";
+    }
+
+    /** 自动请求宿主的配置槽：选择标签或恢复普通物品，操作通过父界面的客户端动作提交。 */
+    public TagRequestPickerScreen(Screen parent, List<ResourceLocation> tags, int configSlot, String currentTag) {
+        super(Component.translatable("ae2_tagcraft.screen.select_tag"));
+        this.parent = parent;
+        this.tags = List.copyOf(tags);
+        this.amount = 1;
+        this.configMode = true;
+        this.configSlot = configSlot;
+        this.currentTag = currentTag == null ? "" : currentTag;
     }
 
     private int panelWidth() {
-        int w = 150;
+        int headerWidth = this.font.width(
+                Component.translatable("ae2_tagcraft.tooltip.tag_request_header").getString());
+        int hintWidth = this.font.width(
+                Component.translatable("ae2_tagcraft.hint.click_scroll").getString());
+        int w = Math.max(150, Math.max(headerWidth, hintWidth) + 16);
         for (ResourceLocation tag : this.tags) {
             w = Math.max(w, 48 + Minecraft.getInstance().font.width("#" + tag));
         }
@@ -47,10 +68,11 @@ public class TagRequestPickerScreen extends Screen {
     }
 
     private int panelHeight() {
+        int restoreExtra = this.hasCurrentTag() ? 24 : 0;
         if (this.tags.isEmpty()) {
-            return 48;
+            return 54 + restoreExtra;
         }
-        return 30 + Math.min(this.tags.size(), MAX_ROWS) * ROW_HEIGHT + 6;
+        return 34 + Math.min(this.tags.size(), MAX_ROWS) * ROW_HEIGHT + 6 + restoreExtra;
     }
 
     private int panelLeft() {
@@ -62,7 +84,16 @@ public class TagRequestPickerScreen extends Screen {
     }
 
     private int listTop() {
-        return this.panelTop() + 24;
+        return this.panelTop() + 34;
+    }
+
+    private boolean hasCurrentTag() {
+        return this.configMode && !this.currentTag.isEmpty();
+    }
+
+    private int restoreTop() {
+        int rows = Math.min(this.tags.size(), MAX_ROWS);
+        return this.listTop() + rows * ROW_HEIGHT + (this.tags.isEmpty() ? 20 : 4);
     }
 
     private int hoveredRow(double mouseY) {
@@ -90,40 +121,52 @@ public class TagRequestPickerScreen extends Screen {
                 Component.translatable("ae2_tagcraft.tooltip.tag_request_header").getString(),
                 left + 8, top + 6, 0xFF413F54, false);
         String hint = Component.translatable("ae2_tagcraft.hint.click_scroll").getString();
-        guiGraphics.drawString(this.font, hint, right - this.font.width(hint) - 8, top + 6,
+        guiGraphics.drawString(this.font, hint, left + 8, top + 20,
                 0xFF6B6B7B, false);
 
         if (this.tags.isEmpty()) {
             guiGraphics.drawString(this.font,
                     Component.translatable("ae2_tagcraft.empty.no_producible_tag").getString(),
-                    left + 10, top + 26, 0xFF6B3B3B, false);
-            return;
+                    left + 10, top + 36, 0xFF6B3B3B, false);
+        } else {
+            int hovered = this.hoveredRow(mouseY);
+            int visible = Math.min(this.tags.size(), MAX_ROWS);
+            for (int row = 0; row < visible; row++) {
+                int index = row + this.scroll;
+                if (index >= this.tags.size()) {
+                    break;
+                }
+                int y = this.listTop() + row * ROW_HEIGHT;
+                boolean highlight = index == hovered;
+                if (highlight) {
+                    guiGraphics.fill(left + 4, y, right - 4, y + ROW_HEIGHT - 1, 0xFF9FA4B8);
+                }
+                ResourceLocation tag = this.tags.get(index);
+                List<Item> members = ItemTagMembers.members(tag);
+                if (!members.isEmpty()) {
+                    ItemStack icon = new ItemStack(members.get(0));
+                    guiGraphics.renderItem(icon, left + 8, y);
+                    guiGraphics.renderItemDecorations(this.font, icon, left + 8, y);
+                }
+                int color = tag.toString().equals(this.currentTag) ? 0xFF1F5F9F : 0xFF202020;
+                guiGraphics.drawString(this.font, "#" + tag, left + 28, y + 4, color, false);
+            }
+
+            if (hovered >= 0) {
+                this.renderMemberPreview(guiGraphics, right + 4, top, this.tags.get(hovered));
+            }
         }
 
-        int hovered = this.hoveredRow(mouseY);
-        int visible = Math.min(this.tags.size(), MAX_ROWS);
-        for (int row = 0; row < visible; row++) {
-            int index = row + this.scroll;
-            if (index >= this.tags.size()) {
-                break;
+        if (this.hasCurrentTag()) {
+            int restoreY = this.restoreTop();
+            boolean restoreHovered = mouseX >= left + 4 && mouseX < right - 4
+                    && mouseY >= restoreY && mouseY < restoreY + ROW_HEIGHT;
+            if (restoreHovered) {
+                guiGraphics.fill(left + 4, restoreY, right - 4, restoreY + ROW_HEIGHT - 1, 0xFF9FA4B8);
             }
-            int y = this.listTop() + row * ROW_HEIGHT;
-            boolean highlight = index == hovered;
-            if (highlight) {
-                guiGraphics.fill(left + 4, y, right - 4, y + ROW_HEIGHT - 1, 0xFF9FA4B8);
-            }
-            ResourceLocation tag = this.tags.get(index);
-            List<Item> members = ItemTagMembers.members(tag);
-            if (!members.isEmpty()) {
-                ItemStack icon = new ItemStack(members.get(0));
-                guiGraphics.renderItem(icon, left + 8, y);
-                guiGraphics.renderItemDecorations(this.font, icon, left + 8, y);
-            }
-            guiGraphics.drawString(this.font, "#" + tag, left + 28, y + 4, 0xFF202020, false);
-        }
-
-        if (hovered >= 0) {
-            this.renderMemberPreview(guiGraphics, right + 4, top, this.tags.get(hovered));
+            guiGraphics.drawString(this.font,
+                    Component.translatable("ae2_tagcraft.button.restore_normal").getString(),
+                    left + 10, restoreY + 4, 0xFF202020, false);
         }
     }
 
@@ -150,6 +193,13 @@ public class TagRequestPickerScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0 && mouseX >= this.panelLeft() && mouseX < this.panelLeft() + this.panelWidth()) {
+            if (this.hasCurrentTag()) {
+                int restoreY = this.restoreTop();
+                if (mouseY >= restoreY && mouseY < restoreY + ROW_HEIGHT) {
+                    this.restore();
+                    return true;
+                }
+            }
             int index = this.hoveredRow(mouseY);
             if (index >= 0) {
                 this.request(this.tags.get(index));
@@ -162,8 +212,22 @@ public class TagRequestPickerScreen extends Screen {
     private void request(ResourceLocation tag) {
         if (this.parent instanceof AbstractContainerScreen<?> container
                 && container.getMenu() instanceof AEBaseMenu menu) {
+            if (this.configMode) {
+                ((AEBaseMenuInvoker) (Object) menu).ae2tagcraft$sendClientAction(
+                        "ae2tagcraftSetConfigTag", this.configSlot + "|" + tag);
+            } else {
+                ((AEBaseMenuInvoker) (Object) menu).ae2tagcraft$sendClientAction(
+                        "ae2tagcraftConvertToTag", tag.toString() + "|" + this.amount);
+            }
+        }
+        this.minecraft.setScreen(this.parent);
+    }
+
+    private void restore() {
+        if (this.parent instanceof AbstractContainerScreen<?> container
+                && container.getMenu() instanceof AEBaseMenu menu) {
             ((AEBaseMenuInvoker) (Object) menu).ae2tagcraft$sendClientAction(
-                    "ae2tagcraftConvertToTag", tag.toString() + "|" + this.amount);
+                    "ae2tagcraftSetConfigTag", this.configSlot + "|");
         }
         this.minecraft.setScreen(this.parent);
     }

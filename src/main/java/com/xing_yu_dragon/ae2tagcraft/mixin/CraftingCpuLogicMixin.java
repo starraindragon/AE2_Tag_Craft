@@ -16,7 +16,6 @@ import appeng.api.networking.storage.IStorageService;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
-import appeng.api.stacks.KeyCounter;
 import appeng.crafting.CraftingLink;
 import appeng.crafting.execution.CraftingCpuHelper;
 import appeng.crafting.execution.CraftingCpuLogic;
@@ -26,7 +25,6 @@ import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.me.service.CraftingService;
 import com.xing_yu_dragon.ae2tagcraft.AE2TagCraft;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
-import com.xing_yu_dragon.ae2tagcraft.ae2.PlanFinalProducers;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
@@ -48,7 +46,6 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.Future;
 
 /**
@@ -88,13 +85,6 @@ public abstract class CraftingCpuLogicMixin {
     @Unique
     private ExecutingCraftingJob ae2tagcraft$trackedJob;
 
-    /** 当前任务中「最终产出」的等待量（按等待键记账），用于避免把中间产物算成最终交付。 */
-    @Unique
-    private KeyCounter ae2tagcraft$finalExpected = new KeyCounter();
-
-    @Unique
-    private boolean ae2tagcraft$finalExpectedKnown;
-
     @Unique
     private ExecutingCraftingJob ae2tagcraft$jobBeforeSubmit;
 
@@ -102,8 +92,6 @@ public abstract class CraftingCpuLogicMixin {
     private void ae2tagcraft$tickReplan(IEnergyService eg, CraftingService cc, CallbackInfo ci) {
         if (this.job == null) {
             this.ae2tagcraft$trackedJob = null;
-            this.ae2tagcraft$finalExpected = new KeyCounter();
-            this.ae2tagcraft$finalExpectedKnown = false;
             this.ae2tagcraft$stallTicks = 0L;
             this.ae2tagcraft$replanAttempts = 0;
             this.ae2tagcraft$tagOutputUsed = false;
@@ -132,7 +120,6 @@ public abstract class CraftingCpuLogicMixin {
                                              CallbackInfoReturnable<ICraftingSubmitResult> cir) {
         if (this.job != null && this.job != this.ae2tagcraft$jobBeforeSubmit) {
             this.ae2tagcraft$trackedJob = this.job;
-            this.ae2tagcraft$initFinalExpected(plan);
             this.ae2tagcraft$tagOutputUsed = false;
             this.ae2tagcraft$replanAttempts = 0;
             this.ae2tagcraft$stallTicks = 0L;
@@ -142,86 +129,6 @@ public abstract class CraftingCpuLogicMixin {
             }
         }
         this.ae2tagcraft$jobBeforeSubmit = null;
-    }
-
-    /** 从计划里「根节点直接请求的样板」计算最终产出的期望等待量。 */
-    @Unique
-    private void ae2tagcraft$initFinalExpected(ICraftingPlan plan) {
-        KeyCounter expected = new KeyCounter();
-        this.ae2tagcraft$finalExpected = expected;
-        this.ae2tagcraft$finalExpectedKnown = false;
-        if (plan == null || plan.finalOutput() == null || this.job == null) {
-            return;
-        }
-        boolean tagJob = plan.finalOutput().what() instanceof AETagKey;
-        if (!tagJob) {
-            for (IPatternDetails pattern : plan.patternTimes().keySet()) {
-                if (pattern instanceof TaggedPatternDetails tagged && tagged.ae2tagcraft$hasTagOutputs()) {
-                    tagJob = true;
-                    break;
-                }
-            }
-        }
-        if (!tagJob) {
-            return;
-        }
-        Set<IPatternDetails> producers = PlanFinalProducers.get(plan);
-        if (producers == null) {
-            // 没有元数据（旧存档/旧计划）：退回按物品是否匹配最终产物的保守/宽松判断
-            return;
-        }
-        GenericStack finalOutput = plan.finalOutput();
-        for (Map.Entry<IPatternDetails, Long> entry : plan.patternTimes().entrySet()) {
-            if (!producers.contains(entry.getKey())) {
-                continue;
-            }
-            long times = entry.getValue();
-            for (GenericStack out : entry.getKey().getOutputs()) {
-                if (out != null && ae2tagcraft$isFinalAccepted(out.what(), finalOutput)) {
-                    expected.add(out.what(), out.amount() * times);
-                }
-            }
-        }
-        for (Object2LongMap.Entry<AEKey> emitted : plan.emittedItems()) {
-            if (ae2tagcraft$isFinalAccepted(emitted.getKey(), finalOutput)) {
-                expected.add(emitted.getKey(), emitted.getLongValue());
-            }
-        }
-        if (!expected.isEmpty()) {
-            this.ae2tagcraft$finalExpectedKnown = true;
-        }
-    }
-
-    @Unique
-    private static boolean ae2tagcraft$isFinalAccepted(AEKey produced, GenericStack finalOutput) {
-        if (produced == null || finalOutput == null || finalOutput.what() == null) {
-            return false;
-        }
-        AEKey target = finalOutput.what();
-        if (target instanceof AETagKey targetTag) {
-            List<Item> targetMembers = ItemTagMembers.members(targetTag.tagId());
-            if (produced instanceof AEItemKey itemKey) {
-                return targetMembers.contains(itemKey.getItem());
-            }
-            if (produced instanceof AETagKey producedTag) {
-                for (Item item : ItemTagMembers.members(producedTag.tagId())) {
-                    if (targetMembers.contains(item)) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-        if (produced instanceof AETagKey producedTag) {
-            for (Item item : ItemTagMembers.members(producedTag.tagId())) {
-                AEItemKey key = AEItemKey.of(item);
-                if (key != null && key.equals(target)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        return produced.equals(target);
     }
 
     /** 检测到新的 CPU 任务时重置标签任务状态（重规划替换任务时会手动同步，不重置）。 */
@@ -243,16 +150,6 @@ public abstract class CraftingCpuLogicMixin {
         data.putBoolean("ae2_tagcraft:tag_output_used", this.ae2tagcraft$tagOutputUsed);
         data.putInt("ae2_tagcraft:replan_attempts", this.ae2tagcraft$replanAttempts);
         data.putLong("ae2_tagcraft:stall_ticks", this.ae2tagcraft$stallTicks);
-        data.putBoolean("ae2_tagcraft:final_expected_known",
-                this.job != null && this.ae2tagcraft$finalExpectedKnown);
-        if (this.job != null && this.ae2tagcraft$finalExpectedKnown) {
-            ListCraftingInventory expected = new ListCraftingInventory(what -> {
-            });
-            for (Object2LongMap.Entry<AEKey> entry : this.ae2tagcraft$finalExpected) {
-                expected.insert(entry.getKey(), entry.getLongValue(), Actionable.MODULATE);
-            }
-            data.put("ae2_tagcraft:final_expected", expected.writeToNBT(registries));
-        }
     }
 
     @Inject(method = "readFromNBT", at = @At("TAIL"))
@@ -262,25 +159,12 @@ public abstract class CraftingCpuLogicMixin {
             this.ae2tagcraft$tagOutputUsed = false;
             this.ae2tagcraft$replanAttempts = 0;
             this.ae2tagcraft$stallTicks = 0L;
-            this.ae2tagcraft$finalExpected = new KeyCounter();
-            this.ae2tagcraft$finalExpectedKnown = false;
             return;
         }
         this.ae2tagcraft$trackedJob = this.job;
         this.ae2tagcraft$tagOutputUsed = data.getBoolean("ae2_tagcraft:tag_output_used");
         this.ae2tagcraft$replanAttempts = data.getInt("ae2_tagcraft:replan_attempts");
         this.ae2tagcraft$stallTicks = data.getLong("ae2_tagcraft:stall_ticks");
-        this.ae2tagcraft$finalExpected = new KeyCounter();
-        this.ae2tagcraft$finalExpectedKnown = false;
-        if (data.getBoolean("ae2_tagcraft:final_expected_known")) {
-            ListCraftingInventory expected = new ListCraftingInventory(what -> {
-            });
-            expected.readFromNBT(data.getList("ae2_tagcraft:final_expected", 10), registries);
-            for (Object2LongMap.Entry<AEKey> entry : expected.list) {
-                this.ae2tagcraft$finalExpected.add(entry.getKey(), entry.getLongValue());
-            }
-            this.ae2tagcraft$finalExpectedKnown = true;
-        }
     }
 
     @Inject(method = "executeCrafting", at = @At("HEAD"), cancellable = true)
@@ -473,7 +357,6 @@ public abstract class CraftingCpuLogicMixin {
         }
         this.job = newJob;
         this.ae2tagcraft$trackedJob = newJob;
-        this.ae2tagcraft$initFinalExpected(plan);
         this.ae2tagcraft$tagOutputUsed = false;
         this.ae2tagcraft$stallTicks = 0L;
         this.cluster.updateOutput(plan.finalOutput());
@@ -579,108 +462,36 @@ public abstract class CraftingCpuLogicMixin {
             }
         }
         long remainingAmount = job.ae2tagcraft$getRemainingAmount();
-        KeyCounter finalExpected = this.ae2tagcraft$finalExpected;
-        boolean expectedKnown = this.ae2tagcraft$finalExpectedKnown;
-
-        // 区分“最终产出等待”和“中间产物等待”：只有到达物命中了最终产出记账的部分才能推进任务完成量。
-        long finalPortion = 0L;
-        long extraPortion = available;
-        if (matchesFinal) {
-            long finalEligible;
-            if (expectedKnown) {
-                long cap = Math.min(concreteWaiting, finalExpected.get(what));
-                for (int i = 0; i < matchingTagKeys.size(); i++) {
-                    cap += Math.min(matchingTagAmounts.get(i), finalExpected.get(matchingTagKeys.get(i)));
-                }
-                finalEligible = Math.min(available, Math.max(0L, cap));
-            } else {
-                // 旧存档/旧计划没有最终产出记账时退回原来的判断
-                finalEligible = available;
-            }
-            finalPortion = Math.max(0L, Math.min(finalEligible, remainingAmount));
-            extraPortion = available - finalPortion;
-        }
 
         if (type == Actionable.MODULATE) {
-            long finalLeft = finalPortion;
-            if (matchesFinal && expectedKnown && finalLeft > 0L) {
-                long concreteCap = Math.min(concreteWaiting, finalExpected.get(what));
-                long take = Math.min(finalLeft, concreteCap);
-                if (take > 0L) {
-                    waitingFor.extract(what, take, Actionable.MODULATE);
-                    finalExpected.remove(what, take);
-                    finalLeft -= take;
-                }
-                for (int i = 0; i < matchingTagKeys.size() && finalLeft > 0L; i++) {
-                    AEKey tagKey = matchingTagKeys.get(i);
-                    long have = waitingFor.list.get(tagKey);
-                    long cap = Math.min(have, finalExpected.get(tagKey));
-                    long tagTake = Math.min(finalLeft, cap);
-                    if (tagTake > 0L) {
-                        waitingFor.extract(tagKey, tagTake, Actionable.MODULATE);
-                        finalExpected.remove(tagKey, tagTake);
-                        finalLeft -= tagTake;
-                    }
-                }
-            }
-            if (finalLeft > 0L) {
-                ae2tagcraft$consumeMatchingWaiting(waitingFor, what, matchingTagKeys, finalLeft);
-            }
-            if (extraPortion > 0L) {
-                ae2tagcraft$consumeMatchingWaiting(waitingFor, what, matchingTagKeys, extraPortion);
-            }
+            ae2tagcraft$consumeMatchingWaiting(waitingFor, what, matchingTagKeys, available);
             ((ElapsedTimeTrackerInvoker) job.ae2tagcraft$getTimeTracker())
                     .ae2tagcraft$decrementItems(available, what.getType());
             this.cluster.markDirty();
         }
 
-        long result;
+        // 与原生 CraftingCpuLogic.insert 完全相同的计数/交付顺序：
+        // 实际返回多少就按多少推进；只有 remainingAmount 归零才结束任务；
+        // 独立任务的交付由调用方（ME 存储网络）继续落库。
+        long inserted = available;
         if (matchesFinal) {
             CraftingLink link = job.ae2tagcraft$getLink();
-            if (type == Actionable.MODULATE && extraPortion > 0L) {
-                this.inventory.insert(what, extraPortion, Actionable.MODULATE);
-            }
-            if (link.isStandalone()) {
-                // 无请求者：最终产出由调用方（ME 网络存储）落库；standalone 的 link.insert 总是返回 0。
-                // 最终交付部分由调用方存进网络；额外部分已放入 CPU 库存（完成时 storeItems 退回网络）。
-                if (type == Actionable.MODULATE && finalPortion > 0L) {
-                    ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$postChange(what);
-                    long remaining = Math.max(0L, remainingAmount - finalPortion);
-                    job.ae2tagcraft$setRemainingAmount(remaining);
-                    if (remaining <= 0L) {
-                        ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$finishJob(true);
-                        this.cluster.updateOutput(null);
-                    } else {
-                        this.cluster.updateOutput(new GenericStack(finalOutput.what(), remaining));
-                    }
-                }
-                // extraPortion 已由 CPU 库存接收，不再需要调用方存储；finalPortion 返回给调用方存网络
-                result = extraPortion;
-            } else {
-                // 请求者可能只接收部分（背包满/容量限制）：按实际接收量推进任务，
-                // 未被接收的部分返回给调用方存回网络，不吞物品
-                long inserted = finalPortion > 0L ? link.insert(what, finalPortion, type) : 0L;
-                inserted = Math.max(0L, Math.min(inserted, finalPortion));
-                if (type == Actionable.MODULATE && inserted > 0L) {
-                    ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$postChange(what);
-                    long remaining = Math.max(0L, remainingAmount - inserted);
-                    job.ae2tagcraft$setRemainingAmount(remaining);
-                    if (remaining <= 0L) {
-                        ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$finishJob(true);
-                        this.cluster.updateOutput(null);
-                    } else {
-                        this.cluster.updateOutput(new GenericStack(finalOutput.what(), remaining));
-                    }
-                }
-                result = inserted + extraPortion;
-            }
-        } else {
+            inserted = link.insert(what, available, type);
             if (type == Actionable.MODULATE) {
-                this.inventory.insert(what, available, Actionable.MODULATE);
+                ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$postChange(what);
+                long remaining = Math.max(0L, remainingAmount - available);
+                job.ae2tagcraft$setRemainingAmount(remaining);
+                if (remaining <= 0L) {
+                    ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$finishJob(true);
+                    this.cluster.updateOutput(null);
+                } else {
+                    this.cluster.updateOutput(new GenericStack(finalOutput.what(), remaining));
+                }
             }
-            result = available;
+        } else if (type == Actionable.MODULATE) {
+            this.inventory.insert(what, available, Actionable.MODULATE);
         }
-        cir.setReturnValue(result);
+        cir.setReturnValue(inserted);
     }
 
     @Unique

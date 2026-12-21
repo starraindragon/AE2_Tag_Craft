@@ -7,6 +7,7 @@ import appeng.api.stacks.AEKeyType;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagKeyType;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagKeys;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagPatternComponents;
+import com.xing_yu_dragon.ae2tagcraft.net.ConfigTagListPayload;
 import com.xing_yu_dragon.ae2tagcraft.net.TagListPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -39,6 +40,8 @@ public class AE2TagCraft {
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(TagListPayload.TYPE, TagListPayload.STREAM_CODEC, TagListPayload::handle);
+        event.registrar("1").playToClient(ConfigTagListPayload.TYPE, ConfigTagListPayload.STREAM_CODEC,
+                ConfigTagListPayload::handle);
     }
 
     private void registerKeyTypes(RegisterEvent event) {

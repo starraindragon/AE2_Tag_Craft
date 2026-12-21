@@ -159,11 +159,20 @@ public abstract class CraftingTreeNodeMixin {
             }
             if (output.what() instanceof AETagKey tagKey) {
                 List<Item> members = ItemTagMembers.members(tagKey.tagId());
-                for (AEKey key : keys) {
-                    if (key instanceof AEItemKey itemKey && members.contains(itemKey.getItem())) {
-                        cir.setReturnValue(false);
-                        return;
+                if (members.isEmpty()) {
+                    continue;
+                }
+                boolean allMembersAccepted = true;
+                for (Item item : members) {
+                    AEItemKey memberKey = AEItemKey.of(item);
+                    if (memberKey == null || !keys.contains(memberKey)) {
+                        allMembersAccepted = false;
+                        break;
                     }
+                }
+                if (allMembersAccepted) {
+                    cir.setReturnValue(false);
+                    return;
                 }
             } else {
                 for (AEKey key : keys) {
@@ -191,7 +200,7 @@ public abstract class CraftingTreeNodeMixin {
         cir.setReturnValue(((CraftingTreeProcessAccessor) this.parent).ae2tagcraft$notRecursive(details));
     }
 
-    /** 单个图案能给集合 S 贡献多少“有效产出”（标签输出与 S 有交集即按乐观计入）。 */
+    /** 单个图案能给集合 S 贡献多少“有效产出”（标签输出只有全部成员属于 S 时才计入）。 */
     @Unique
     private static long ae2tagcraft$outputCount(CraftingTreeProcess process, List<AEKey> keys) {
         IPatternDetails details = ((CraftingTreeProcessAccessor) process).ae2tagcraft$getDetails();
@@ -202,15 +211,18 @@ public abstract class CraftingTreeNodeMixin {
             }
             if (output.what() instanceof AETagKey tagKey) {
                 List<Item> members = ItemTagMembers.members(tagKey.tagId());
-                boolean intersects = false;
+                if (members.isEmpty()) {
+                    continue;
+                }
+                boolean allMembersAccepted = true;
                 for (Item item : members) {
                     AEItemKey memberKey = AEItemKey.of(item);
-                    if (memberKey != null && keys.contains(memberKey)) {
-                        intersects = true;
+                    if (memberKey == null || !keys.contains(memberKey)) {
+                        allMembersAccepted = false;
                         break;
                     }
                 }
-                if (intersects) {
+                if (allMembersAccepted) {
                     total += output.amount();
                 }
             } else {

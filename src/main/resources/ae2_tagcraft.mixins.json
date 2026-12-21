@@ -28,7 +28,12 @@
                    "NetworkCraftingProvidersAccessor",
                    "NetworkCraftingProvidersProviderStateMixin",
                    "CraftingCalculationMixin",
-                   "CraftingSimulationStateMixin"
+                   "CraftingSimulationStateMixin",
+                   "SetStockAmountMenuMixin",
+                   "IOBusMenuMixin",
+                   "InterfaceLogicMixin",
+                   "ExportBusPartMixin",
+                   "MultiCraftingTrackerInvoker"
                ],
     "injectors":  {
                       "defaultRequire":  1
@@ -42,6 +47,8 @@
                    "AEBaseScreenAccessor",
                    "AESubScreenInvoker",
                    "CraftAmountScreenMixin",
-                   "CraftAmountScreenAccessor"
+                   "CraftAmountScreenAccessor",
+                   "SetStockAmountScreenMixin",
+                   "AEBaseScreenMixin"
                ]
 }

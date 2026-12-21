@@ -1,5 +1,7 @@
 package com.xing_yu_dragon.ae2tagcraft.client;
 
+import appeng.client.gui.implementations.IOBusScreen;
+import appeng.client.gui.me.crafting.SetStockAmountScreen;
 import com.xing_yu_dragon.ae2tagcraft.mixin.CraftAmountScreenAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -19,6 +21,14 @@ public final class ClientTagListHandler {
         if (screen instanceof CraftAmountScreenAccessor accessor && screen instanceof Screen parent) {
             int amount = accessor.ae2tagcraft$getAmountWidget().getIntValue().orElse(1);
             mc.setScreen(new TagRequestPickerScreen(parent, tags, amount));
+        }
+    }
+
+    public static void handleConfig(int slot, String currentTag, List<ResourceLocation> tags) {
+        Minecraft mc = Minecraft.getInstance();
+        Screen screen = mc.screen;
+        if (screen instanceof SetStockAmountScreen || screen instanceof IOBusScreen) {
+            mc.setScreen(new TagRequestPickerScreen(screen, tags, slot, currentTag));
         }
     }
 }

@@ -212,8 +212,10 @@ public class TaggedPatternDetails implements IPatternDetails {
 
     /**
      * 把输出解析成合成计算里可用的具体产出。
-     * 标签输出 T 与需求集合 S 有交集即可参与计划：交集中的第一个成员作为乐观代表；
-     * 若 T 与 S 完全不相交，则该输出无法满足需求（返回 null）。
+     * 标签输出 T 必须完整落在需求集合 S 内（T ⊆ S）才能参与计划：
+     * 取 T 的第一个成员作为产出代表；若 T 中有任何成员不在 S 内，则不能保证满足需求（返回 null）。
+     * 因此请求具体物品时，标签内其他成员不会被当成该物品的产出；
+     * 只有请求标签（或标签输入）时，才接受标签内的任意成员。
      */
     @Nullable
     public GenericStack ae2tagcraft$resolveOutput(GenericStack out, List<AEKey> demandKeys) {
@@ -221,13 +223,20 @@ public class TaggedPatternDetails implements IPatternDetails {
             return out;
         }
         List<Item> members = ItemTagMembers.members(tagKey.tagId());
+        if (members.isEmpty()) {
+            return null;
+        }
+        AEItemKey representative = null;
         for (Item item : members) {
             AEItemKey key = AEItemKey.of(item);
-            if (key != null && demandKeys.contains(key)) {
-                return new GenericStack(key, out.amount());
+            if (key == null || !demandKeys.contains(key)) {
+                return null;
+            }
+            if (representative == null) {
+                representative = key;
             }
         }
-        return null;
+        return representative == null ? null : new GenericStack(representative, out.amount());
     }
 
     /** 原生第 baseInputIndex 个输入在包装后对应哪些输入池（先具体、后标签）。 */
