@@ -19,7 +19,6 @@ import appeng.crafting.inv.ChildCraftingSimulationState;
 import appeng.crafting.inv.CraftingSimulationState;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
 import com.xing_yu_dragon.ae2tagcraft.ae2.CraftingTreeProcessTagExt;
-import com.xing_yu_dragon.ae2tagcraft.ae2.PlanFinalProducers;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagKeys;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
@@ -372,9 +371,6 @@ public abstract class CraftingTreeNodeMixin {
                     } else {
                         times = (totalRequestedItems + craftedPerPattern - 1L) / craftedPerPattern;
                     }
-                    if (this.parentInput == null) {
-                        PlanFinalProducers.addFinalProducer(calculation, acc.ae2tagcraft$getDetails());
-                    }
                     ((CraftingTreeProcessTagExt) pro).ae2tagcraft$request(inv, times, keys);
                     long available = ae2tagcraft$extractAny(inv, keys, totalRequestedItems);
                     if (available == 0L) {
@@ -405,9 +401,6 @@ public abstract class CraftingTreeNodeMixin {
                     try {
                         while (acc.ae2tagcraft$isPossible() && totalRequestedItems > 0L) {
                             ChildCraftingSimulationState child = new ChildCraftingSimulationState(inv);
-                            if (this.parentInput == null) {
-                                PlanFinalProducers.addFinalProducer(calculation, acc.ae2tagcraft$getDetails());
-                            }
                             ((CraftingTreeProcessTagExt) pro).ae2tagcraft$request(child, 1L, keys);
                             long available = ae2tagcraft$extractAny(child, keys, totalRequestedItems);
                             if (available != 0L) {

@@ -31,7 +31,13 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 - 合成计算中：需求是可接受物品集合 S；标签输出 T 只有全部成员都属于 S（`T ⊆ S`）时才计入，部分重叠不按可行路径处理；
 - CPU 等待标签产出时，只有需求本身是标签（根请求为标签，或输入为标签需求）才接受该标签内的任意成员；请求具体物品时，返回其他标签成员不算完成；
 - CPU 停滞（例如旧存档或异常计划中实际产出不满足需求）时仍会把 CPU 库存退回网络，对剩余产出重新计算计划，最多重试 6 次；无法补齐时取消任务而不是卡死；
-- 单产多配方/样板：整批产出都算本次产出，按请求者实际接收量推进（请求者满背包时多余部分退回网络，不吞物品）。
+- 单产多配方/样板：整批产出都算本次产出；1.1.0 起 CPU 的 `remainingAmount` 按本次实际返回的最终产物数量扣减（与原版 `CraftingCpuLogic.insert` 对齐），未接收部分由网络存储接收，不吞物品。
+
+**自动请求宿主（1.1.0）**
+- ME Interface（方块 + Part）：齿轮数量界面提供“转为请求标签”；接口存储内标签全部成员合计为库存，缺料时请求标签任意成员；
+- Export Bus：鼠标中键配置槽打开标签选择界面；正常导出从标签成员中任取可用成员，缺货/仅合成且装有合成卡时请求标签；
+- 标签配置槽可恢复为普通物品；空 Export Bus 配置槽不打开选择器；
+- 未接入 Storage Level Emitter、ExtendedAE、AdvancedAE、Data Energistics。
 
 **请求标签（请求“标签里的任意一个物品”）**
 - 原版「合成数量」界面新增「转为请求标签」按钮（悬停说明：会返回标签内任意物品）；
@@ -44,6 +50,10 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 
 - 标签输出目前仅支持处理样板（合成 / 切石 / 锻造样板输出槽未开放标签）；
 - 标签输出采用保守匹配（要求 `T ⊆ S`）；部分重叠的标签输出不会作为可行路径；旧存档或异常计划中若实际产出不匹配，会触发重规划兜底；
+- 自动请求宿主的标签支持只覆盖 AE2 ME Interface 与 Export Bus；Storage Level Emitter 不是合成请求发起者，本次不接入；
+- ExtendedAE、AdvancedAE、Data Energistics 的自动请求宿主尚未适配；
+- Interface 的标签库存跨存储槽位合计，但 AE2 单槽只能存一种物品，大数量混装可能需要多个槽位；Export Bus 需要合成时每次按 1 个标签单位请求；
+- 标签选择界面只列出存在“直接产出标签”样板的标签；
 - AdvancedAE（高级 AE）的量子计算机使用独立的 `AdvCraftingCPULogic`，目前在量子计算机上标签输出与标签请求无法完成；带方向映射的高级处理样板（`AdvProcessingPattern`）加标签后会丢方向信息；
 - 数据能源学（data_energistics）的三位一体合成系统使用独立的规划/执行逻辑，未做适配，也不在当前兼容计划内；
 - 标签成员由运行时的数据包/注册表决定（编码只保存标签 id）。数据包重载后，已解码样板里缓存的成员与合成计算/执行时读取的成员可能不一致，建议标签变更后重新装回样板，或避免在任务执行期间修改标签；
@@ -65,17 +75,26 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 
 - 必需：AE2 19.2.18+（NeoForge 21.1.248+ / MC 1.21.1）；
 - 软依赖（可选）：NeoECOAE 21.2.3+（适配层未实现，在后续兼容计划中）；
-- 开发环境（devmods/，仅 runClient/runServer 用）：AE2、GuideME、NeoECOAE + LDLib2、JEI、AE2 JEI Integration、Jade。
+- 开发环境：把 AE2、NeoECOAE、LDLib2 以及 runClient/runServer 需要的依赖放入 `devmods/`（该目录已被 Git 忽略）；也可以用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。
 
 ## 测试数据
 
 `test-datapack/` 是测试用数据包（测试配方 + `ae2_tagcraft:test_planks` 标签），不随模组打包；需要测试时复制到存档的 `datapacks/` 目录。
 
+## 开发文档
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Developer guide (English): core semantics, architecture, Mixin risks, porting checklist, and regression tests.
+- [ARCHITECTURE.zh-CN.md](ARCHITECTURE.zh-CN.md) — 开发者导读（简体中文）。
+
 ## 构建
 
+需要 JDK 21，并将 `JAVA_HOME` 指向本机 JDK 21。编译所需 jar 放在 `devmods/`（默认），或通过 `-Pae2tagcraft.modsDir=/path/to/mods` 指定整合包 `mods` 目录。
+
 ```bash
-JAVA_HOME="C:/Users/xing_yu/AppData/Local/Programs/Microsoft/jdk-21.0.6.7-hotspot" \
-  ./gradlew --no-daemon build --offline
+# 需要 JDK 21；按本机环境设置 JAVA_HOME
+./gradlew --no-daemon build
+# 离线环境可加 --offline
+# Windows 使用 gradlew.bat
 ```
 
 产物：`build/libs/ae2_tagcraft-1.1.0.jar`

@@ -32,21 +32,25 @@ neoForge {
     }
 }
 
-/** 整合包 mods 目录（编译期引用 + dev 运行挂载都从这里取） */
-def packMods = 'D:/MC/HMCL-3.5.4/.minecraft/versions/整合包/mods'
+/**
+ * Compile-time mods directory. Defaults to the ignored devmods/ directory.
+ * Override with -Pae2tagcraft.modsDir=/path/to/mods or the AE2TAGCRAFT_MODS_DIR environment variable.
+ */
+def compileModsDir = providers.gradleProperty('ae2tagcraft.modsDir')
+        .orElse(providers.environmentVariable('AE2TAGCRAFT_MODS_DIR'))
+        .getOrElse('devmods')
 
 dependencies {
-    // ===== 编译期依赖：AE2 本体 =====
-    // 只用于编译，运行期由整合包提供，不会打进本模组 jar
-    compileOnly files("$packMods/[应用能源2] appliedenergistics2-19.2.18.jar")
-    // ===== 软依赖：NeoECOAE（ECO） =====
-    // 有则适配，无则跳过；不写进 mods.toml 的 required 依赖
-    compileOnly files("$packMods/neoecoae-21.2.3.jar")
-    compileOnly files("$packMods/ldlib2-neoforge-1.21.1-2.2.42-all.jar")
+    // ===== Compile-time dependencies (not bundled into the mod jar) =====
+    // AE2, optional NeoECOAE, and its LDLib2 dependency.
+    compileOnly fileTree(compileModsDir) {
+        include '*appliedenergistics2-*.jar'
+        include 'neoecoae-*.jar'
+        include 'ldlib2-*.jar'
+    }
 
-    // ===== 仅 IDEA dev 调试用 =====
-    // 约定：dev 运行需要的整合包模组统一放进工程内 devmods/，文件名一律纯英文。
-    // runtimeOnly 不会打进发布 jar。
+    // ===== Runtime dependencies for runClient/runServer =====
+    // devmods/ is ignored by Git; runtimeOnly dependencies are not bundled into the mod jar.
     runtimeOnly fileTree('devmods') {
         include '*.jar'
     }

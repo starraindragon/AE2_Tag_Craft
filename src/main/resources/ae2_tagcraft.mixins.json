@@ -27,8 +27,6 @@
                    "CraftAmountMenuInvoker",
                    "NetworkCraftingProvidersAccessor",
                    "NetworkCraftingProvidersProviderStateMixin",
-                   "CraftingCalculationMixin",
-                   "CraftingSimulationStateMixin",
                    "SetStockAmountMenuMixin",
                    "IOBusMenuMixin",
                    "InterfaceLogicMixin",
