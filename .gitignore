@@ -10,3 +10,5 @@ logs/
 *.log
 err*.txt
 _preview_*.html
+RELEASE_NOTES_*.md
+.ae2_tagcraft_agent_worklog.md
