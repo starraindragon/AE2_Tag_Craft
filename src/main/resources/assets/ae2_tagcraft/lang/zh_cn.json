@@ -9,6 +9,7 @@
   "ae2_tagcraft.button.convert_to_tag": "转为请求标签",
   "ae2_tagcraft.tooltip.convert_to_tag": "会返回标签内任意物品",
   "ae2_tagcraft.tooltip.tag_request_header": "请求该标签里的任意一个物品",
+  "ae2_tagcraft.config_tag_picker_header": "选择该配置槽的标签",
   "ae2_tagcraft.tooltip.more_members": "… 共 %s 项",
   "ae2_tagcraft.tooltip.tag_substitution_on": "标签替换已启用",
   "ae2_tagcraft.tooltip.tag_substitution_on.desc": "编码时把标签配料记成标签需求，任意成员物品均可满足。",

@@ -36,11 +36,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ExportBusPartMixin {
 
     @Shadow
-    protected int availableSlots() {
-        throw new AssertionError();
-    }
-
-    @Shadow
     private boolean craftOnly() {
         throw new AssertionError();
     }
@@ -84,7 +79,7 @@ public abstract class ExportBusPartMixin {
     private void ae2tagcraft$doBusWorkWithTags(IGrid grid, CallbackInfoReturnable<Boolean> cir) {
         ExportBusPart self = (ExportBusPart) (Object) this;
         boolean hasTagConfig = false;
-        int slots = this.availableSlots();
+        int slots = ((IOBusPartInvoker) (Object) this).ae2tagcraft$availableSlots();
         for (int i = 0; i < slots; i++) {
             if (TagConfigKeys.tagOf(self.getConfig().getKey(i)) != null) {
                 hasTagConfig = true;

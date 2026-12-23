@@ -1,13 +1,13 @@
-# AE2 Tag Craft Developer Guide (1.1.0)
+# AE2 Tag Craft Developer Guide (1.1.1)
 
 > For developers who want to modify, fix, or port AE2 Tag Craft.
 > This is not a class-by-class API reference. Read **Core Semantics** and **Mixin Risks** first, then look up individual files as needed.
 
-**Last verified against:** 1.1.0 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
+**Last verified against:** 1.1.1 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
 
 | Mod | Minecraft | NeoForge | AE2 |
 |---|---|---|---|
-| 1.1.0 | 1.21.1 | 21.1.248+ | 19.2.18+ |
+| 1.1.1 | 1.21.1 | 21.1.248+ | 19.2.18+ |
 
 Related documents:
 
@@ -24,12 +24,12 @@ AE2's native patterns plan, dispatch, and execute in terms of concrete item keys
 - A pattern input slot can mean "any member of this tag is acceptable";
 - A processing pattern output can mean "this craft returns a random member of this tag";
 - A player can request "any one item from this tag";
-- Automatic request hosts such as the ME Interface and Export Bus can hold a tag in a config slot and request against the tag pool;
+- Automatic request hosts such as the ME Interface, Import Bus, and Export Bus can hold a tag in a config slot and work against the tag pool;
 - Crafting calculation, dispatch, CPU delivery, and the plan screen all use the same conservative rules.
 
 ### Explicitly out of scope / not supported yet
 
-Unless the design and this document are updated first, the following are outside 1.1.0:
+Unless the design and this document are updated first, the following are outside 1.1.1:
 
 - tag requests/crafting semantics for fluids and chemicals;
 - NeoECOAE CPU, pattern, and execution logic;
@@ -108,10 +108,11 @@ For a standalone terminal request (`CraftingLink.isStandalone()`), the caller (M
 ### 2.5 Automatic request hosts
 
 - Only hosts explicitly configured with a tag target use tag-pool semantics; a concrete item config uses vanilla exact matching.
-- **ME Interface**: the gear menu for a config slot can convert it to a tag. All members of the tag in Interface storage are pooled as tag stock; missing stock triggers a request for any member of the tag; any returned member counts. This is subject to AE2's one-item-type-per-storage-slot limit; see section 8.
+- **ME Interface**: the gear menu for a config slot can convert it to a tag. All members of the tag in Interface storage are pooled as tag stock; missing stock triggers a request for any member of the tag; any returned member counts. Mixed members can overflow into unconfigured storage slots; if all slots are configured, AE2's one-item-type-per-storage-slot limit still applies (see section 8).
+- **Import Bus**: middle-clicking a config slot can convert it to a tag. The import filter accepts every member of the configured tag. The Import Bus has no Crafting Card upgrade.
 - **Export Bus**: middle-clicking a config slot can convert it to a tag. Normal export picks any available tag member; when none is available, or in CRAFT_ONLY mode with a Crafting Card, it requests the tag from the network.
 - The config slot still stores the original item key, with the tag id in that item's `SLOT_TAG` component, so it can be restored to a concrete item.
-- The tag picker only offers tags that contain the item and that the network can directly produce through a tag-output pattern.
+- Automatic-host config pickers list every tag the configured item belongs to when no Crafting Card is installed. With a Crafting Card (Interface / Export Bus), they list only tags that have at least one member with a crafting pattern. The terminal tag-request picker still limits candidates to tags the network can directly produce through a tag-output pattern.
 
 ### 2.6 Tag member normalization
 
@@ -148,8 +149,9 @@ AE2 adaptation, tag keys, pattern data, and calculation helpers:
 - `TaggedPatternDetails`: splits inputs into concrete and tag pools, and resolves tag outputs;
 - `TaggedMolecularPatternDetails`: implements `IMolecularAssemblerSupportedPattern` for crafting, stonecutting, and smithing patterns;
 - `TagPatterns`: wraps/decodes pattern details;
-- `TagConfigKeys`: parsing/removing the tag marker on Interface and Export Bus config slots;
+- `TagConfigKeys`: parsing/removing the tag marker on Interface/Import/Export Bus config slots;
 - `TagRequestSupport`: candidate-tag calculation and network helper for automatic hosts;
+- `TagAwarePartitionList`: Import Bus partition-list wrapper that accepts tag members;
 - `CraftingTreeProcessTagExt`, `CraftingProviderIndexSupport`: planning and pattern-index helpers;
 - `TagSlotLookup`, `TagSubstitutionToggle`: small interfaces used by the encoding terminal and screens.
 
@@ -235,12 +237,17 @@ ME Interface:
         └─ missing stock → MultiCraftingTracker → tag request
 
 Export Bus:
-  AEBaseScreenMixin (middle-click config slot)
-    → IOBusMenuMixin select/restore tag
-    → TagRequestPickerScreen
-    → ExportBusPartMixin.doBusWork
+AEBaseScreenMixin (middle-click config slot)
+→ IOBusMenuMixin select/restore tag
+→ TagRequestPickerScreen
+→ ExportBusPartMixin.doBusWork
         ├─ normal export: pick any available tag member
         └─ missing/CRAFT_ONLY: requestCrafting(AETagKey)
+
+Import Bus:
+AEBaseScreenMixin (middle-click config slot)
+→ IOBusMenuMixin select/restore tag
+→ IOBusPartMixin.getFilter → TagAwarePartitionList (accept any tag member)
 ```
 
 ### 4.4 Terminal tag requests
@@ -283,6 +290,7 @@ These classes only expose private AE2 fields/methods. A signature or field-name 
 | `SmithingTransformRecipeAccessor` | `SmithingTransformRecipe` | three smithing ingredients |
 | `SmithingTrimRecipeAccessor` | `SmithingTrimRecipe` | three trim ingredients |
 | `MultiCraftingTrackerInvoker` | `MultiCraftingTracker` | query whether a slot request is busy |
+| `IOBusPartInvoker` | `IOBusPart` | call the protected `availableSlots` method |
 
 ### 5.2 Capability / UI glue
 
@@ -298,7 +306,8 @@ These classes only expose private AE2 fields/methods. A signature or field-name 
 | `CraftingPlanSummaryMixin` | Replaces tag-entry available amounts with the sum of member stock. |
 | `NetworkCraftingProvidersProviderStateMixin` | Registers tag-output patterns under every tag member key. This is only a lookup index and does not replace the `T⊆S` check. |
 | `SetStockAmountMenuMixin`, `SetStockAmountScreenMixin` | Interface gear/amount screen tag conversion and restore; keep the vanilla "config key == whatToStock" save check working. |
-| `IOBusMenuMixin`, `AEBaseScreenMixin` | Export Bus config-slot middle-click, tag list, and set/restore actions. |
+| `IOBusMenuMixin`, `AEBaseScreenMixin` | Import/Export Bus config-slot middle-click, tag list, and set/restore actions. |
+| `IOBusPartMixin` | Adds the tag-aware Import Bus filter on top of the vanilla partition list. |
 
 ### 5.3 Core logic rewrites
 
@@ -337,6 +346,15 @@ These change AE2's planning/execution semantics. When porting, compare each one 
 
 7. **Config-slot tag marker**  
    Automatic-host tag configs are "vanilla item + `SLOT_TAG` component", not an `AETagKey` stored directly. This preserves vanilla item slots, `FakeSlot`, and the `SetStockAmountMenu` save check. Do not break the `config` / `whatToStock` equality check when changing the config UI.
+
+8. **Shadowing inherited members**  
+   Mixin `@Shadow` does not resolve a method or field that is only declared in a superclass of the target class. This happened with `ExportBusPart.availableSlots()`, which is declared in `IOBusPart`: the client failed at startup with `@Shadow method availableSlots ... was not located in the target class`. Use an `@Invoker`/accessor on the declaring class (`IOBusPartInvoker`) instead. Check every new shadow against the actual target class, not just its supertypes.
+
+9. **Ambiguous overloads in injection targets**  
+   `@Inject(method = "updatePlan")` on `InterfaceLogic` resolved to the no-arg overload `updatePlan()` instead of `updatePlan(int)`, so Mixin rejected the handler signature. Always specify the full descriptor for overloaded targets (for example `updatePlan(I)V`) and keep the handler arguments consistent with that overload.
+
+10. **Interface tag-pool overflow slots**  
+    A tag config slot can only hold one item type per storage slot. `InterfaceLogicMixin` lets other unconfigured storage slots hold tag members and prevents `updatePlan` from dumping those members back to the network. If all storage slots are configured for other rows, mixed tag pools remain limited by the single-type-per-slot rule.
 
 ---
 
@@ -394,7 +412,7 @@ Inspect these in order. Do not stop at fixing compile errors.
 
 ### Do not forget to verify
 
-- [ ] A successful build does not mean mixins injected successfully. Start the client and open the encoding terminal, crafting amount screen, Interface config, and Export Bus config;
+- [ ] A successful build does not mean mixins injected successfully. Start the client and open the encoding terminal, crafting amount screen, Interface config, Import Bus config, and Export Bus config;
 - [ ] ordinary (non-tag) AE2 crafting still works;
 - [ ] tag jobs and normal jobs can run concurrently;
 - [ ] old saves and old patterns load without crashes.
@@ -423,7 +441,7 @@ Requires JDK 21. Compilation dependencies are read from `devmods/` by default (i
 # On Windows use gradlew.bat
 ```
 
-The artifact is `build/libs/ae2_tagcraft-1.1.0.jar`.  
+The artifact is `build/libs/ae2_tagcraft-1.1.1.jar`.  
 Restart the client after changing code; running `compileJava` is not a build.
 
 ### Key regression cases
@@ -447,10 +465,11 @@ Restart the client after changing code; running `compileJava` is not a build.
    - Expected: no item loss; unaccepted items go back to the network; CPU counting follows the actually returned amount (see 2.4), not total pattern output.
 
 5. **Automatic request hosts**
-   - ME Interface (block + part): gear amount screen → "Request Tag" → select tag → save; Interface stock pools tag members and requests missing stock as a tag;
-   - Export Bus: middle-click config slot → select tag → normal export / Crafting Card request;
+- ME Interface (block + part): gear amount screen → "Request Tag" → select tag → save; Interface stock pools tag members and requests missing stock as a tag;
+- Import Bus: middle-click config slot → select tag; import accepts any tag member; all item tags are listed;
+- Export Bus: middle-click config slot → select tag → normal export / Crafting Card request; without a Crafting Card all item tags are listed, with one only craftable tags are listed;
    - Reopening the picker can restore a normal item;
-   - Empty Export Bus config slots do not open the picker;
+- Empty Import/Export Bus config slots do not open the picker;
    - Storage Level Emitter is not included (it is not a request initiator).
 
 6. **CPU save/reload**
@@ -477,18 +496,10 @@ Restart the client after changing code; running `compileJava` is not a build.
 
 - Tag outputs currently support processing patterns only; crafting, stonecutting, and smithing output slots cannot be tagged yet.
 - Tag-output matching is conservative (`T ⊆ S`); partially overlapping tag outputs are not valid paths.
-- Automatic-host tag support covers only AE2's ME Interface and Export Bus. Storage Level Emitter is out of scope.
+- Automatic-host tag support covers AE2's ME Interface, Import Bus, and Export Bus. Storage Level Emitter is out of scope.
 - ExtendedAE, AdvancedAE, and Data Energistics automatic request hosts are not adapted; AdvancedAE's quantum computer, the Data Energistics trinity system, and NeoECOAE compatibility are also not implemented.
-- AE2 storage slots still hold one item type each; a large mixed-member Interface tag pool may require multiple slots.
+- AE2 storage slots still hold one item type each; Interface uses unconfigured slots as tag overflow, but if all slots are configured, mixed-member tag pools remain limited.
 - Export Bus requests one tag unit at a time when it must craft.
-- The tag picker only offers tags with patterns that directly produce the tag.
+- The terminal tag-request picker only offers tags with patterns that directly produce the tag; automatic-host config pickers list all tags without a Crafting Card and only craftable tags with one.
 - For identical member sets, the lexicographically smallest tag id wins; changing this rule affects already encoded patterns.
 - Tag members are resolved at runtime from data packs/registries; modifying tags during active jobs may make planning and execution disagree.
-
----
-
-## 9. Documentation Maintenance
-
-- This is a living architecture/porting document, not a per-version copy. Put version differences in migration notes.
-- Update this file whenever core semantics, mixin targets, tag indexing, or test paths change.
-- Release notes are not stored as files; provide bilingual Markdown directly in chat instead.

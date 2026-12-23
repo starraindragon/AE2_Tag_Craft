@@ -57,7 +57,7 @@ public class TagRequestPickerScreen extends Screen {
 
     private int panelWidth() {
         int headerWidth = this.font.width(
-                Component.translatable("ae2_tagcraft.tooltip.tag_request_header").getString());
+                this.headerText().getString());
         int hintWidth = this.font.width(
                 Component.translatable("ae2_tagcraft.hint.click_scroll").getString());
         int w = Math.max(150, Math.max(headerWidth, hintWidth) + 16);
@@ -65,6 +65,12 @@ public class TagRequestPickerScreen extends Screen {
             w = Math.max(w, 48 + Minecraft.getInstance().font.width("#" + tag));
         }
         return Math.min(Math.max(w, 150), 380);
+    }
+
+    private Component headerText() {
+        return Component.translatable(this.configMode
+                ? "ae2_tagcraft.config_tag_picker_header"
+                : "ae2_tagcraft.tooltip.tag_request_header");
     }
 
     private int panelHeight() {
@@ -118,7 +124,7 @@ public class TagRequestPickerScreen extends Screen {
         guiGraphics.fill(left, top, left + 1, bottom, 0xFF413F54);
         guiGraphics.fill(right - 1, top, right, bottom, 0xFF413F54);
         guiGraphics.drawString(this.font,
-                Component.translatable("ae2_tagcraft.tooltip.tag_request_header").getString(),
+                this.headerText().getString(),
                 left + 8, top + 6, 0xFF413F54, false);
         String hint = Component.translatable("ae2_tagcraft.hint.click_scroll").getString();
         guiGraphics.drawString(this.font, hint, left + 8, top + 20,
@@ -126,7 +132,9 @@ public class TagRequestPickerScreen extends Screen {
 
         if (this.tags.isEmpty()) {
             guiGraphics.drawString(this.font,
-                    Component.translatable("ae2_tagcraft.empty.no_producible_tag").getString(),
+                    Component.translatable(this.configMode
+                            ? "ae2_tagcraft.empty.no_tags_for_item"
+                            : "ae2_tagcraft.empty.no_producible_tag").getString(),
                     left + 10, top + 36, 0xFF6B3B3B, false);
         } else {
             int hovered = this.hoveredRow(mouseY);

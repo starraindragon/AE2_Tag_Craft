@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
-/** Export Bus 配置槽：鼠标中键打开标签选择界面。 */
+/** Import/Export Bus 配置槽：鼠标中键打开标签选择界面。 */
 @Mixin(AEBaseScreen.class)
 public abstract class AEBaseScreenMixin {
 
@@ -29,7 +29,7 @@ public abstract class AEBaseScreenMixin {
         if (!(self.getMenu() instanceof IOBusMenu menu)) {
             return;
         }
-        if (menu.getType() != IOBusMenu.EXPORT_TYPE) {
+        if (menu.getType() != IOBusMenu.EXPORT_TYPE && menu.getType() != IOBusMenu.IMPORT_TYPE) {
             return;
         }
         Slot hovered = self.getSlotUnderMouse();

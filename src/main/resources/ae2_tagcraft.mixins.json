@@ -31,7 +31,9 @@
                    "IOBusMenuMixin",
                    "InterfaceLogicMixin",
                    "ExportBusPartMixin",
-                   "MultiCraftingTrackerInvoker"
+                   "IOBusPartMixin",
+                   "MultiCraftingTrackerInvoker",
+                   "IOBusPartInvoker"
                ],
     "injectors":  {
                       "defaultRequire":  1

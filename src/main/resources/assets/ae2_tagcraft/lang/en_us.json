@@ -9,6 +9,7 @@
   "ae2_tagcraft.button.convert_to_tag": "Request Tag",
   "ae2_tagcraft.tooltip.convert_to_tag": "Any item from the tag may be returned",
   "ae2_tagcraft.tooltip.tag_request_header": "Request any one item from this tag",
+  "ae2_tagcraft.config_tag_picker_header": "Choose a tag for this config slot",
   "ae2_tagcraft.tooltip.more_members": "… %s in total",
   "ae2_tagcraft.tooltip.tag_substitution_on": "Tag substitution enabled",
   "ae2_tagcraft.tooltip.tag_substitution_on.desc": "Encode tag ingredients as tag demands; any member item can satisfy them.",

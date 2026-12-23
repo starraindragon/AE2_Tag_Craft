@@ -4,7 +4,7 @@ license="AGPL-3.0-or-later"
 
 [[mods]]
 modId="ae2_tagcraft"
-version="1.1.0"
+version="1.1.1"
 displayName="AE2 Tag Craft"
 authors="xing_yu_dragon"
 description='''

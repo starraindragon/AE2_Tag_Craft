@@ -2,7 +2,9 @@ package com.xing_yu_dragon.ae2tagcraft.mixin;
 
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
+import appeng.core.definitions.AEItems;
 import appeng.menu.implementations.IOBusMenu;
+import appeng.parts.automation.IOBusPart;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagConfigKeys;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagRequestSupport;
 import com.xing_yu_dragon.ae2tagcraft.net.ConfigTagListPayload;
@@ -19,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Export Bus 配置槽的标签选择：中键点击槽位 -> 服务端返回可选标签 -> 客户端选择。 */
+/** Import/Export Bus 配置槽的标签选择：中键点击槽位 -> 服务端返回可选标签 -> 客户端选择。 */
 @Mixin(IOBusMenu.class)
 public abstract class IOBusMenuMixin {
 
@@ -35,22 +37,23 @@ public abstract class IOBusMenuMixin {
 
     private void sendTagList(Integer slot) {
         IOBusMenu self = (IOBusMenu) (Object) this;
-        if (!(self.getHost() instanceof appeng.parts.automation.ExportBusPart exportBus)) {
-            return;
-        }
+        IOBusPart bus = self.getHost();
         if (!(self.getPlayer() instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        GenericStack stack = exportBus.getConfig().getStack(slot);
+        GenericStack stack = bus.getConfig().getStack(slot);
         if (stack == null || !(stack.what() instanceof AEItemKey itemKey)) {
             return;
         }
         ResourceLocation currentTag = TagConfigKeys.tagOf(itemKey);
         AEItemKey base = TagConfigKeys.withoutTag(itemKey);
-        List<ResourceLocation> tags = List.of();
-        var grid = TagRequestSupport.grid(self);
-        if (grid != null) {
-            tags = TagRequestSupport.producibleTags(grid.getCraftingService(), base.getItem());
+        List<ResourceLocation> tags;
+        if (bus.isUpgradedWith(AEItems.CRAFTING_CARD)) {
+            var grid = TagRequestSupport.grid(self);
+            tags = grid == null ? List.of()
+                    : TagRequestSupport.craftableTags(grid.getCraftingService(), base.getItem());
+        } else {
+            tags = TagRequestSupport.allTags(base.getItem());
         }
         PacketDistributor.sendToPlayer(serverPlayer, new ConfigTagListPayload(
                 slot, currentTag == null ? "" : currentTag.toString(), tags));
@@ -71,10 +74,8 @@ public abstract class IOBusMenuMixin {
             return;
         }
         IOBusMenu self = (IOBusMenu) (Object) this;
-        if (!(self.getHost() instanceof appeng.parts.automation.ExportBusPart exportBus)) {
-            return;
-        }
-        GenericStack stack = exportBus.getConfig().getStack(slot);
+        IOBusPart bus = self.getHost();
+        GenericStack stack = bus.getConfig().getStack(slot);
         if (stack == null || !(stack.what() instanceof AEItemKey itemKey)) {
             return;
         }
@@ -85,7 +86,7 @@ public abstract class IOBusMenuMixin {
         }
         AEItemKey base = TagConfigKeys.withoutTag(itemKey);
         AEItemKey replacement = TagConfigKeys.withTag(base, tag);
-        exportBus.getConfig().setStack(slot, new GenericStack(replacement, stack.amount()));
+        bus.getConfig().setStack(slot, new GenericStack(replacement, stack.amount()));
         self.broadcastChanges();
     }
 }

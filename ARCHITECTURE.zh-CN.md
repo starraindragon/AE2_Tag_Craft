@@ -1,13 +1,13 @@
-# AE2 Tag Craft 开发者导读（1.1.0）
+# AE2 Tag Craft 开发者导读（1.1.1）
 
 > 面向想修改、修复或移植 AE2 Tag Craft 的开发者。
 > 这不是逐类 API 文档；先读“核心语义”和“Mixin 风险”，再按需要查具体文件。
 
-**本文档最后核对：** 1.1.0 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
+**本文档最后核对：** 1.1.1 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
 
 | Mod | Minecraft | NeoForge | AE2 |
 |---|---|---|---|
-| 1.1.0 | 1.21.1 | 21.1.248+ | 19.2.18+ |
+| 1.1.1 | 1.21.1 | 21.1.248+ | 19.2.18+ |
 
 相关文档：
 
@@ -24,12 +24,12 @@ AE2 原生样板按“具体物品键”规划、发货和执行。AE2 Tag Craft
 - 样板输入可以表示“这个槽位接受某个标签的任意成员”；
 - 处理样板输出可以表示“本次产出是该标签的随机成员”；
 - 玩家可以请求“标签中的任意一个物品”；
-- ME Interface、Export Bus 等自动请求宿主可以在配置槽中配置标签，并按标签池请求；
+- ME Interface、Import Bus、Export Bus 等自动请求宿主可以在配置槽中配置标签，并按标签池工作；
 - 合成计算、发货、CPU 交付和计划界面都使用同一套保守规则。
 
 ### 明确不做 / 暂不支持
 
-以下内容不在 1.1.0 范围内，除非先设计并更新本文档：
+以下内容不在 1.1.1 范围内，除非先设计并更新本文档：
 
 - 流体和化学品标签的请求/合成语义；
 - NeoECOAE 的 CPU/样板/执行逻辑适配；
@@ -108,10 +108,11 @@ remainingAmount = max(0, remainingAmount - 本次实际返回数量)
 ### 2.5 非终端请求宿主
 
 - 只有显式配置为标签目标的宿主才使用标签池语义；配置为具体物品时按原版精确匹配。
-- **ME Interface**：配置槽齿轮界面可把配置槽转成标签；接口存储中该标签全部成员的库存合计为标签库存，缺少多少就请求标签任意成员；返回的任意成员都计入（受限于槽位类型，见第 8 节）。
+- **ME Interface**：配置槽齿轮界面可把配置槽转成标签；接口存储中该标签全部成员的库存合计为标签库存；混合成员可使用未配置的存储槽位作为溢出，缺少多少就请求标签任意成员；返回的任意成员都计入（若所有槽位都被其他配置占用，则仍受单槽类型限制，见第 8 节）。
+- **Import Bus**：配置槽中键可转成标签；导入过滤器接受该标签全部成员；Import Bus 没有合成卡升级。
 - **Export Bus**：配置槽中键可转成标签；正常导出时从标签成员中任取可用成员；缺货或处于 CRAFT_ONLY 且装有合成卡时，向网络请求标签。
 - 配置槽本身仍保存原版物品键，标签 id 存放在该物品的 `SLOT_TAG` 组件中，因此可以恢复成普通物品。
-- 标签候选只列出该物品所属、且网络中有“直接产出标签”样板的标签。
+- 自动请求宿主的配置槽选择器在未安装合成卡时列出该物品所属的全部标签；安装合成卡（Interface / Export Bus）时只列出至少有一个成员能合成的标签；终端请求标签选择器仍只列出网络能通过标签产出样板直接产出的标签。
 
 ### 2.6 标签成员归一
 
@@ -148,8 +149,9 @@ AE2 适配、标签键、样板数据和计算辅助：
 - `TaggedPatternDetails`：输入池拆分（具体池 + 标签池）和输出标签解析；
 - `TaggedMolecularPatternDetails`：合成/切石/锻造样板对 `IMolecularAssemblerSupportedPattern` 的实现；
 - `TagPatterns`：从样板物品包装/解码出上述样板详情；
-- `TagConfigKeys`：Interface/Export Bus 配置槽的标签组件解析和恢复；
+- `TagConfigKeys`：Interface/Import/Export Bus 配置槽的标签组件解析和恢复；
 - `TagRequestSupport`：自动请求宿主的候选标签计算、网络访问辅助；
+- `TagAwarePartitionList`：导入总线过滤器包装，让标签成员通过；
 - `CraftingTreeProcessTagExt`、`CraftingProviderIndexSupport`：规划/样板索引辅助；
 - `TagSlotLookup`、`TagSubstitutionToggle`：编码终端和界面的小接口。
 
@@ -234,12 +236,17 @@ ME Interface:
         └─ 缺货 → MultiCraftingTracker → 标签请求
 
 Export Bus:
-  AEBaseScreenMixin（中键配置槽）
-    → IOBusMenuMixin 选择标签 / 恢复
-    → TagRequestPickerScreen
-    → ExportBusPartMixin.doBusWork
+AEBaseScreenMixin（中键配置槽）
+→ IOBusMenuMixin 选择标签 / 恢复
+→ TagRequestPickerScreen
+→ ExportBusPartMixin.doBusWork
         ├─ 正常导出：从标签成员任取可用成员
         └─ 缺货/CRAFT_ONLY：requestCrafting(AETagKey)
+
+Import Bus:
+AEBaseScreenMixin（中键配置槽）
+→ IOBusMenuMixin 选择标签 / 恢复
+→ IOBusPartMixin.getFilter → TagAwarePartitionList（接受任意标签成员）
 ```
 
 ### 4.4 终端标签请求
@@ -282,6 +289,7 @@ ClientTagListHandler → TagRequestPickerScreen
 | `SmithingTransformRecipeAccessor` | `SmithingTransformRecipe` | 读取锻造三配料 |
 | `SmithingTrimRecipeAccessor` | `SmithingTrimRecipe` | 读取纹饰锻造三配料 |
 | `MultiCraftingTrackerInvoker` | `MultiCraftingTracker` | 查询槽位请求是否忙碌 |
+| `IOBusPartInvoker` | `IOBusPart` | 调用 protected 的 `availableSlots` |
 
 ### 5.2 能力 / 界面适配
 
@@ -297,7 +305,8 @@ ClientTagListHandler → TagRequestPickerScreen
 | `CraftingPlanSummaryMixin` | 计划界面把标签条目可用量改为成员库存汇总。 |
 | `NetworkCraftingProvidersProviderStateMixin` | 把标签输出样板额外登记到标签全部成员键下；只影响样板查找索引，不能替代 `T⊆S` 判定。 |
 | `SetStockAmountMenuMixin`、`SetStockAmountScreenMixin` | ME Interface 齿轮/数量界面的标签转换与恢复；必须保持原版“配置键 == whatToStock”保存校验成立。 |
-| `IOBusMenuMixin`、`AEBaseScreenMixin` | Export Bus 配置槽的中键点击、标签列表与设置/恢复动作。 |
+| `IOBusMenuMixin`、`AEBaseScreenMixin` | Import/Export Bus 配置槽的中键点击、标签列表与设置/恢复动作。 |
+| `IOBusPartMixin` | 在导入总线原版过滤器之外增加标签成员过滤。 |
 
 ### 5.3 核心逻辑改写
 
@@ -336,6 +345,15 @@ ClientTagListHandler → TagRequestPickerScreen
 
 7. **配置槽标签标记**  
    自动请求宿主的标签配置是“原版物品 + `SLOT_TAG` 组件”，不是直接存 `AETagKey`。这保留了原版物品槽、`FakeSlot` 和 `SetStockAmountMenu` 的保存校验；改动配置槽 UI 时不要在保存前把 `config` 和 `whatToStock` 的相等等式弄坏。
+
+8. **继承成员的 Shadow**  
+   `@Shadow` 不会解析只在目标类父类中声明的方法/字段。1.1.0 曾在 `ExportBusPart.availableSlots()` 上踩到：该方法实际声明在 `IOBusPart`，客户端启动时报 `@Shadow method availableSlots ... was not located in the target class`。这种情况应在声明该成员的父类上加 `@Invoker`/Accessor（例如 `IOBusPartInvoker`）。新增 Shadow 时按实际目标类核对，不要只看继承链。
+
+9. **注入目标存在重载**  
+   `InterfaceLogic` 的 `@Inject(method = "updatePlan")` 会解析到无参重载 `updatePlan()`，而不是 `updatePlan(int)`，导致 Mixin 拒绝处理器签名。对重载方法必须写完整描述符（例如 `updatePlan(I)V`），并让处理器参数与该重载一致。
+
+10. **Interface 标签池溢出槽位**  
+    标签配置槽对应的单个存储槽仍然只能存一种物品。`InterfaceLogicMixin` 允许未配置的其他存储槽位存放标签成员，并阻止 `updatePlan` 把这些成员当普通库存退回网络。若所有存储槽位都被其他配置占用，混合标签池仍受单槽类型限制。
 
 ---
 
@@ -394,7 +412,7 @@ ClientTagListHandler → TagRequestPickerScreen
 
 ### 不要忘记的验证
 
-- [ ] 构建通过不代表 mixin 注入成功；启动客户端，打开编码终端、合成数量界面、Interface 配置和 Export Bus 配置；
+- [ ] 构建通过不代表 mixin 注入成功；启动客户端，打开编码终端、合成数量界面、Interface 配置、Import Bus 配置和 Export Bus 配置；
 - [ ] 普通（无标签）AE2 合成仍正常；
 - [ ] 带标签任务与普通任务可并行；
 - [ ] 旧存档/旧样板加载无崩溃。
@@ -421,7 +439,7 @@ ClientTagListHandler → TagRequestPickerScreen
 # Windows 使用 gradlew.bat
 ```
 
-需要 JDK 21。编译依赖放在 `devmods/`（默认，已被 Git 忽略），或用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。产物为 `build/libs/ae2_tagcraft-1.1.0.jar`。  
+需要 JDK 21。编译依赖放在 `devmods/`（默认，已被 Git 忽略），或用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。产物为 `build/libs/ae2_tagcraft-1.1.1.jar`。  
 改代码后需要重启客户端；只跑 `compileJava` 不等于完成构建。
 
 ### 关键回归用例
@@ -445,10 +463,11 @@ ClientTagListHandler → TagRequestPickerScreen
    - 期望：不丢物品，未接收部分回网络；CPU 计数按实际返回数量（见 2.4），不是按样板总产出预扣。
 
 5. **非终端请求宿主**
-   - ME Interface（方块 + Part）：齿轮数量界面 → “转为请求标签” → 选择标签 → 保存；接口库存按标签成员合计，缺料时请求标签；
-   - Export Bus：中键配置槽 → 选择标签 → 正常导出/缺货合成卡请求；
+- ME Interface（方块 + Part）：齿轮数量界面 → “转为请求标签” → 选择标签 → 保存；接口库存按标签成员合计，缺料时请求标签；
+- Import Bus：中键配置槽 → 选择标签；导入接受标签任意成员；列出全部物品标签；
+- Export Bus：中键配置槽 → 选择标签 → 正常导出/缺货合成卡请求；无合成卡列出全部物品标签，有合成卡只列出可合成标签；
    - 再次打开选择器可恢复普通物品；
-   - 空 Export Bus 配置槽不弹选择器；
+- 空 Import/Export Bus 配置槽不弹选择器；
    - Storage Level Emitter 不接入（不是请求发起者）。
 
 6. **CPU 存档/重载**
@@ -475,18 +494,10 @@ ClientTagListHandler → TagRequestPickerScreen
 
 - 标签输出目前仅支持处理样板；合成、切石、锻造样板的输出槽尚未支持标签。
 - 标签输出匹配保守（`T ⊆ S`）；部分重叠的标签输出不会被视为可行路径。
-- 自动请求宿主的标签支持只覆盖 AE2 的 ME Interface 与 Export Bus；Storage Level Emitter 不在范围内。
+- 自动请求宿主的标签支持覆盖 AE2 的 ME Interface、Import Bus 与 Export Bus；Storage Level Emitter 不在范围内。
 - ExtendedAE、AdvancedAE、Data Energistics 的自动请求宿主未适配；AdvancedAE 量子计算机、Data Energistics 三位一体系统和 NeoECOAE 兼容层也未实现。
-- AE2 存储槽仍只能存一种物品；Interface 的大数量混合标签池目前受限于槽位类型，可能需要多个槽位。
+- AE2 存储槽仍只能存一种物品；Interface 会把未配置的槽位作为标签溢出，但如果所有槽位都被其他配置占用，混合标签池仍受限制。
 - Export Bus 需要合成时每次按 1 个标签单位发起请求。
-- 标签选择器只列出存在“直接产出标签”样板的标签。
+- 终端请求标签的选择器只列出存在“直接产出标签”样板的标签；自动请求宿主的配置槽选择器在无合成卡时列出全部物品标签，有合成卡时只列出可合成标签。
 - 标签 id 归一规则是：成员集合相同的多个标签取字典序最小 id；改变此规则会影响已编码样板。
 - 标签成员在运行时由数据包/注册表解析；任务运行中修改标签可能导致规划与执行不一致。
-
----
-
-## 9. 文档维护
-
-- 本文档是常驻的架构/移植文档，不按每个版本复制；版本差异写在迁移提示中。
-- 每次修改核心语义、Mixin 目标、标签索引或测试路径时，同步更新本文件。
-- 发行说明不需要写文件；在聊天框提供中英双语 Markdown 源码即可。

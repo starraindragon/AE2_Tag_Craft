@@ -3,6 +3,7 @@ package com.xing_yu_dragon.ae2tagcraft.mixin;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKey;
 import appeng.api.stacks.GenericStack;
+import appeng.core.definitions.AEItems;
 import appeng.menu.implementations.SetStockAmountMenu;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagConfigKeys;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagRequestSupport;
@@ -65,9 +66,12 @@ public abstract class SetStockAmountMenuMixin {
         List<ResourceLocation> tags = List.of();
         if (itemKey != null) {
             AEItemKey base = TagConfigKeys.withoutTag(itemKey);
-            var grid = TagRequestSupport.grid(self);
-            if (grid != null) {
-                tags = TagRequestSupport.producibleTags(grid.getCraftingService(), base.getItem());
+            if (self.getHost().getUpgrades().isInstalled(AEItems.CRAFTING_CARD)) {
+                var grid = TagRequestSupport.grid(self);
+                tags = grid == null ? List.of()
+                        : TagRequestSupport.craftableTags(grid.getCraftingService(), base.getItem());
+            } else {
+                tags = TagRequestSupport.allTags(base.getItem());
             }
         }
         PacketDistributor.sendToPlayer(serverPlayer, new ConfigTagListPayload(

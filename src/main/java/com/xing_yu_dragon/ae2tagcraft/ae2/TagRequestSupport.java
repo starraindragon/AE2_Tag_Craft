@@ -33,6 +33,39 @@ public final class TagRequestSupport {
         return result;
     }
 
+    /**
+     * 自动请求宿主配置槽的候选标签：该物品所属的全部标签。
+     * 配置标签不要求网络里已经有能合成它的样板——Export Bus 可以直接从存量导出，
+     * Interface 也可以先配置好再按库存/后续样板工作。
+     */
+    public static List<ResourceLocation> allTags(Item item) {
+        return ItemTagMembers.tagsContaining(item);
+    }
+
+    /**
+     * 装了合成卡时，自动请求宿主只应列出“能合成”的标签。
+     * 标签请求只要求任意一个成员被接受，所以只要该标签有任意一个成员存在合成样板即可。
+     */
+    public static List<ResourceLocation> craftableTags(ICraftingService craftingService, Item item) {
+        List<ResourceLocation> result = new ArrayList<>();
+        for (ResourceLocation tagId : ItemTagMembers.tagsContaining(item)) {
+            if (isCraftable(craftingService, tagId)) {
+                result.add(tagId);
+            }
+        }
+        return result;
+    }
+
+    public static boolean isCraftable(ICraftingService craftingService, ResourceLocation tagId) {
+        for (Item item : ItemTagMembers.members(tagId)) {
+            AEItemKey key = AEItemKey.of(item);
+            if (key != null && !craftingService.getCraftingFor(key).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isProducible(ICraftingService craftingService, ResourceLocation tagId) {
         Collection<Item> targetMembers = ItemTagMembers.members(tagId);
         if (targetMembers.isEmpty()) {

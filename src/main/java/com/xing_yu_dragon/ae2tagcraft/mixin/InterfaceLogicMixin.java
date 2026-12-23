@@ -27,6 +27,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * ME Interface 的标签配置槽：
  * <ul>
@@ -78,10 +81,15 @@ public abstract class InterfaceLogicMixin {
         }
     }
 
-    @Inject(method = "updatePlan", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "updatePlan(I)V", at = @At("HEAD"), cancellable = true)
     private void ae2tagcraft$updateTagPlan(int slot, CallbackInfo ci) {
         GenericStack req = this.config.getStack(slot);
         if (req == null) {
+            GenericStack stored = this.storage.getStack(slot);
+            if (stored != null && ae2tagcraft$isTagPoolMember(stored.what())) {
+                this.plannedWork[slot] = null;
+                ci.cancel();
+            }
             return;
         }
         ResourceLocation tagId = TagConfigKeys.tagOf(req.what());
@@ -129,26 +137,46 @@ public abstract class InterfaceLogicMixin {
         }
         MEStorage networkInv = grid.getStorageService().getInventory();
         IEnergyService energySrc = grid.getEnergyService();
+        List<Integer> targetSlots = new ArrayList<>();
+        targetSlots.add(slot);
+        for (int i = 0; i < this.storage.size(); i++) {
+            if (i != slot && this.config.getKey(i) == null) {
+                targetSlots.add(i);
+            }
+        }
         for (Item item : ItemTagMembers.members(tagKey.tagId())) {
             AEItemKey member = AEItemKey.of(item);
             if (member == null) {
                 continue;
             }
-            long canInsert = this.storage.insert(slot, member, amount, Actionable.SIMULATE);
-            if (canInsert <= 0L) {
-                continue;
-            }
-            long acquired = StorageHelper.poweredExtraction(
-                    energySrc, networkInv, member, canInsert, this.interfaceRequestSource);
-            if (acquired > 0L) {
-                long inserted = this.storage.insert(slot, member, acquired, Actionable.MODULATE);
-                if (inserted < acquired) {
-                    throw new IllegalStateException("bad attempt at managing inventory. Voided items: " + inserted);
+            for (int targetSlot : targetSlots) {
+                long canInsert = this.storage.insert(targetSlot, member, amount, Actionable.SIMULATE);
+                if (canInsert <= 0L) {
+                    continue;
                 }
-                cir.setReturnValue(true);
-                return;
+                long acquired = StorageHelper.poweredExtraction(
+                        energySrc, networkInv, member, canInsert, this.interfaceRequestSource);
+                if (acquired > 0L) {
+                    long inserted = this.storage.insert(targetSlot, member, acquired, Actionable.MODULATE);
+                    if (inserted < acquired) {
+                        throw new IllegalStateException("bad attempt at managing inventory. Voided items: " + inserted);
+                    }
+                    cir.setReturnValue(true);
+                    return;
+                }
             }
         }
         cir.setReturnValue(this.handleCrafting(slot, tagKey, amount));
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private boolean ae2tagcraft$isTagPoolMember(AEKey what) {
+        for (int i = 0; i < this.config.size(); i++) {
+            ResourceLocation tag = TagConfigKeys.tagOf(this.config.getKey(i));
+            if (tag != null && TagConfigKeys.isTagMember(tag, what)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
