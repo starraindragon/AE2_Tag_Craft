@@ -26,6 +26,7 @@ import appeng.me.service.CraftingService;
 import com.xing_yu_dragon.ae2tagcraft.AE2TagCraft;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
+import com.xing_yu_dragon.ae2tagcraft.compat.de.DataEnergisticsCompat;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import net.minecraft.core.HolderLookup;
@@ -474,9 +475,15 @@ public abstract class CraftingCpuLogicMixin {
         // 实际返回多少就按多少推进；只有 remainingAmount 归零才结束任务；
         // 独立任务的交付由调用方（ME 存储网络）继续落库。
         long inserted = available;
-        if (matchesFinal) {
-            CraftingLink link = job.ae2tagcraft$getLink();
-            inserted = link.insert(what, available, type);
+            if (matchesFinal) {
+                CraftingLink link = job.ae2tagcraft$getLink();
+                // Data Energistics completes some virtual outputs without delivering an item.
+                // Its mixin normally suppresses link.insert via @WrapOperation, but our HEAD
+                // takeover bypasses that wrapper for tag jobs. Mirror the flag so the
+                // requester does not receive a phantom final item.
+                inserted = DataEnergisticsCompat.skipsRequesterInsertion(this)
+                        ? available
+                        : link.insert(what, available, type);
             if (type == Actionable.MODULATE) {
                 ((CraftingCpuLogicInvoker) (Object) this).ae2tagcraft$postChange(what);
                 long remaining = Math.max(0L, remainingAmount - available);

@@ -1,13 +1,13 @@
-# AE2 Tag Craft Developer Guide (1.1.1)
+# AE2 Tag Craft Developer Guide (1.2.0)
 
 > For developers who want to modify, fix, or port AE2 Tag Craft.
 > This is not a class-by-class API reference. Read **Core Semantics** and **Mixin Risks** first, then look up individual files as needed.
 
-**Last verified against:** 1.1.1 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
+**Last verified against:** 1.2.0 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
 
 | Mod | Minecraft | NeoForge | AE2 |
 |---|---|---|---|
-| 1.1.1 | 1.21.1 | 21.1.248+ | 19.2.18+ |
+| 1.2.0 | 1.21.1 | 21.1.248+ | 19.2.18+ |
 
 Related documents:
 
@@ -25,21 +25,33 @@ AE2's native patterns plan, dispatch, and execute in terms of concrete item keys
 - A processing pattern output can mean "this craft returns a random member of this tag";
 - A player can request "any one item from this tag";
 - Automatic request hosts such as the ME Interface, Import Bus, and Export Bus can hold a tag in a config slot and work against the tag pool;
+- Data Energistics' non-trinity request hosts (Data Sanctum Interface and its Large/Part variants, plus redstone-tuned automatic pattern provider requests) use the same tag semantics;
 - Crafting calculation, dispatch, CPU delivery, and the plan screen all use the same conservative rules.
 
 ### Explicitly out of scope / not supported yet
 
-Unless the design and this document are updated first, the following are outside 1.1.1:
+Unless the design and this document are updated first, the following are outside 1.2.0:
 
 - tag requests/crafting semantics for fluids and chemicals;
 - NeoECOAE CPU, pattern, and execution logic;
 - AdvancedAE quantum computer and advanced processing pattern support;
 - Data Energistics trinity crafting system support;
+- Data Sanctum Interface unlimited mapping slots with tag aggregation;
 - the Storage Level Emitter (it is not a crafting requester);
 - automatic request hosts from ExtendedAE, AdvancedAE, and similar mods;
 - tag outputs for crafting, stonecutting, and smithing patterns (only processing patterns support tag outputs today).
 
 AE2's native encoded pattern components (`ENCODED_*`) are left untouched. Tag data is stored in a custom component; old patterns without that component keep their original behavior.
+
+### Compatibility layer
+
+Optional-mod compatibility is kept out of the core packages:
+
+- Data Energistics code lives under `com.xing_yu_dragon.ae2tagcraft.compat.de` (helper/plugin, optional mixins under `compat.de.mixin`, client mixins under `compat.de.client`);
+- It is compiled against Data Energistics only, registered as an optional dependency, and guarded by a Mixin config plugin so the mod still loads when Data Energistics is absent;
+- The generic core calls at most small reflection helpers (for example requester-insertion suppression and quantity-mode transfer) in `DataEnergisticsCompat`; no core class references a Data Energistics type;
+- Data Energistics' trinity classes are intentionally not targeted. Ordinary AE2 CPU, virtual output completion, processing pattern matching, Data Sanctum Interface, and redstone-tuned pattern-provider requests are covered.
+- Data Energistics' pattern-encoding finalization points (`EncodedPatternRecipeReference.applyProcessingRecipeMetadata` and `PackagedPatternEncoding.complete`) are wrapped so crafting, stonecutting, smithing, and processing patterns receive `TagPatternData` on the actual encoding paths;
 
 ---
 
@@ -302,7 +314,7 @@ These classes only expose private AE2 fields/methods. A signature or field-name 
 | `SetProcessingPatternAmountScreenMixin` | "Replace With Tag" button in the processing-pattern amount screen. |
 | `AbstractContainerScreenMixin` | Client-side tag-member display/tooltips by slot semantic. |
 | `CraftAmountScreenMixin` | "Request Tag" button in the amount screen. |
-| `CraftAmountMenuMixin` | Tag list/conversion actions and the HEAD takeover for "craft only what is missing"; cancelling `confirm` bypasses other mods' wrappers around `planJob`, so review compatibility when changing it. |
+| `CraftAmountMenuMixin` | Tag list/conversion actions and the HEAD takeover for "craft only what is missing"; Data Energistics' quantity mode is copied through the compatibility helper, and tag requests use AE2's native confirm path so the tag-pool stock lookup remains effective. |
 | `CraftingPlanSummaryMixin` | Replaces tag-entry available amounts with the sum of member stock. |
 | `NetworkCraftingProvidersProviderStateMixin` | Registers tag-output patterns under every tag member key. This is only a lookup index and does not replace the `T⊆S` check. |
 | `SetStockAmountMenuMixin`, `SetStockAmountScreenMixin` | Interface gear/amount screen tag conversion and restore; keep the vanilla "config key == whatToStock" save check working. |
@@ -423,7 +435,7 @@ Inspect these in order. Do not stop at fixing compile errors.
 
 ### Test environment
 
-The development/test project uses `runClient` (single-player) and `runServer`. `devmods/` holds runtime dependencies; test recipes and test tags live in `test-datapack/`.
+The development/test project uses `runClient` (single-player) and `runServer`. `devmods/` holds runtime dependencies, including Data Energistics when testing the optional compatibility layer; test recipes and test tags live in `test-datapack/`.
 
 Copy `test-datapack/` into the save's `datapacks/` directory, then enter the save. Current contents:
 
@@ -441,7 +453,7 @@ Requires JDK 21. Compilation dependencies are read from `devmods/` by default (i
 # On Windows use gradlew.bat
 ```
 
-The artifact is `build/libs/ae2_tagcraft-1.1.1.jar`.  
+The artifact is `build/libs/ae2_tagcraft-1.2.0.jar`.
 Restart the client after changing code; running `compileJava` is not a build.
 
 ### Key regression cases
@@ -497,7 +509,8 @@ Restart the client after changing code; running `compileJava` is not a build.
 - Tag outputs currently support processing patterns only; crafting, stonecutting, and smithing output slots cannot be tagged yet.
 - Tag-output matching is conservative (`T ⊆ S`); partially overlapping tag outputs are not valid paths.
 - Automatic-host tag support covers AE2's ME Interface, Import Bus, and Export Bus. Storage Level Emitter is out of scope.
-- ExtendedAE, AdvancedAE, and Data Energistics automatic request hosts are not adapted; AdvancedAE's quantum computer, the Data Energistics trinity system, and NeoECOAE compatibility are also not implemented.
+- ExtendedAE and AdvancedAE automatic request hosts are not adapted; AdvancedAE's quantum computer and NeoECOAE compatibility are not implemented.
+- Data Energistics compatibility excludes the trinity crafting system. Data Sanctum Interface's unlimited mapping slots do not aggregate tags; redstone automatic requests use the tag only when it is the primary/first output; Data Energistics long-amount confirmation for tag requests is limited to AE2's integer amount path.
 - AE2 storage slots still hold one item type each; Interface uses unconfigured slots as tag overflow, but if all slots are configured, mixed-member tag pools remain limited.
 - Export Bus requests one tag unit at a time when it must craft.
 - The terminal tag-request picker only offers tags with patterns that directly produce the tag; automatic-host config pickers list all tags without a Crafting Card and only craftable tags with one.

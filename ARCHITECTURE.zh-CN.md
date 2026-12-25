@@ -1,13 +1,13 @@
-# AE2 Tag Craft 开发者导读（1.1.1）
+# AE2 Tag Craft 开发者导读（1.2.0）
 
 > 面向想修改、修复或移植 AE2 Tag Craft 的开发者。
 > 这不是逐类 API 文档；先读“核心语义”和“Mixin 风险”，再按需要查具体文件。
 
-**本文档最后核对：** 1.1.1 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
+**本文档最后核对：** 1.2.0 · Minecraft 1.21.1 · NeoForge 21.1.248+ · AE2 19.2.18+
 
 | Mod | Minecraft | NeoForge | AE2 |
 |---|---|---|---|
-| 1.1.1 | 1.21.1 | 21.1.248+ | 19.2.18+ |
+| 1.2.0 | 1.21.1 | 21.1.248+ | 19.2.18+ |
 
 相关文档：
 
@@ -25,21 +25,33 @@ AE2 原生样板按“具体物品键”规划、发货和执行。AE2 Tag Craft
 - 处理样板输出可以表示“本次产出是该标签的随机成员”；
 - 玩家可以请求“标签中的任意一个物品”；
 - ME Interface、Import Bus、Export Bus 等自动请求宿主可以在配置槽中配置标签，并按标签池工作；
+- Data Energistics 的非三位一体请求宿主（Data Sanctum Interface 及其 Large/Part 形态，以及红石调谐样板供应器的自动请求）使用同一套标签语义；
 - 合成计算、发货、CPU 交付和计划界面都使用同一套保守规则。
 
 ### 明确不做 / 暂不支持
 
-以下内容不在 1.1.1 范围内，除非先设计并更新本文档：
+以下内容不在 1.2.0 范围内，除非先设计并更新本文档：
 
 - 流体和化学品标签的请求/合成语义；
 - NeoECOAE 的 CPU/样板/执行逻辑适配；
 - AdvancedAE 的量子计算机和高级处理样板适配；
 - Data Energistics 三位一体合成系统适配；
+- Data Sanctum Interface 的 unlimited 映射槽标签聚合；
 - Storage Level Emitter（它不是合成请求发起者）；
 - ExtendedAE、AdvancedAE 等模组的自动请求宿主；
 - 为合成、切石、锻造样板增加标签输出（目前仅处理样板支持标签输出）。
 
 AE2 原有样板数据组件（`ENCODED_*`）保持不变；标签信息挂在自定义组件上，旧样板没有该组件时行为不变。
+
+### 兼容层分层
+
+可选模组的兼容代码放在独立层级，不混入核心包：
+
+- Data Energistics 兼容代码位于 `com.xing_yu_dragon.ae2tagcraft.compat.de`；可选 Mixin 在 `compat.de.mixin`，客户端 Mixin 在 `compat.de.client`；
+- 只为 Data Energistics 编译期依赖，`mods.toml` 中声明为可选依赖，并由 Mixin 配置插件按模组是否存在加载；未安装时完全不加载 DE 相关 Mixin；
+- 核心只通过 `DataEnergisticsCompat` 的少量反射入口交互（例如跳过 Requester 交付、复制数量模式），核心类不引用 Data Energistics 类型；
+- 不触碰 Data Energistics 的三位一体类；覆盖普通 AE2 CPU、虚拟输出完成、处理样板匹配、Data Sanctum Interface 与红石调谐样板供应器自动请求。
+- 在 Data Energistics 的样板编码最终返回点（`EncodedPatternRecipeReference.applyProcessingRecipeMetadata` 与 `PackagedPatternEncoding.complete`）补写标签数据，使合成、切石、锻造、处理样板走实际编码路径时都能得到 `TagPatternData`；
 
 ---
 
@@ -301,7 +313,7 @@ ClientTagListHandler → TagRequestPickerScreen
 | `SetProcessingPatternAmountScreenMixin` | 处理样板数量界面的“替换为标签物品”按钮。 |
 | `AbstractContainerScreenMixin` | 客户端按槽位语义显示标签成员/提示。 |
 | `CraftAmountScreenMixin` | 合成数量界面的“转为请求标签”按钮。 |
-| `CraftAmountMenuMixin` | 标签列表/转换动作，以及“仅合成缺少数量”的 HEAD 接管；`confirm` 被取消时会绕过其他模组对 `planJob` 的包装，改这里要复核兼容。 |
+| `CraftAmountMenuMixin` | 标签列表/转换动作，以及“仅合成缺少数量”的 HEAD 接管；Data Energistics 的数量模式通过兼容层辅助方法复制，标签请求使用 AE2 原生确认路径以保留标签库存汇总，改这里要复核兼容。 |
 | `CraftingPlanSummaryMixin` | 计划界面把标签条目可用量改为成员库存汇总。 |
 | `NetworkCraftingProvidersProviderStateMixin` | 把标签输出样板额外登记到标签全部成员键下；只影响样板查找索引，不能替代 `T⊆S` 判定。 |
 | `SetStockAmountMenuMixin`、`SetStockAmountScreenMixin` | ME Interface 齿轮/数量界面的标签转换与恢复；必须保持原版“配置键 == whatToStock”保存校验成立。 |
@@ -423,7 +435,7 @@ ClientTagListHandler → TagRequestPickerScreen
 
 ### 测试环境
 
-开发/测试工程使用 `runClient`（单人存档）和 `runServer`。`devmods/` 放运行时依赖；测试配方和测试标签位于 `test-datapack/`。
+开发/测试工程使用 `runClient`（单人存档）和 `runServer`。`devmods/` 放运行时依赖，测试可选兼容层时也放入 Data Energistics；测试配方和测试标签位于 `test-datapack/`。
 
 将 `test-datapack/` 复制到存档的 `datapacks/` 目录后进入存档。当前数据包包含：
 
@@ -439,7 +451,7 @@ ClientTagListHandler → TagRequestPickerScreen
 # Windows 使用 gradlew.bat
 ```
 
-需要 JDK 21。编译依赖放在 `devmods/`（默认，已被 Git 忽略），或用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。产物为 `build/libs/ae2_tagcraft-1.1.1.jar`。  
+需要 JDK 21。编译依赖放在 `devmods/`（默认，已被 Git 忽略），或用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。产物为 `build/libs/ae2_tagcraft-1.2.0.jar`。
 改代码后需要重启客户端；只跑 `compileJava` 不等于完成构建。
 
 ### 关键回归用例
@@ -495,7 +507,8 @@ ClientTagListHandler → TagRequestPickerScreen
 - 标签输出目前仅支持处理样板；合成、切石、锻造样板的输出槽尚未支持标签。
 - 标签输出匹配保守（`T ⊆ S`）；部分重叠的标签输出不会被视为可行路径。
 - 自动请求宿主的标签支持覆盖 AE2 的 ME Interface、Import Bus 与 Export Bus；Storage Level Emitter 不在范围内。
-- ExtendedAE、AdvancedAE、Data Energistics 的自动请求宿主未适配；AdvancedAE 量子计算机、Data Energistics 三位一体系统和 NeoECOAE 兼容层也未实现。
+- ExtendedAE、AdvancedAE 的自动请求宿主未适配；AdvancedAE 量子计算机和 NeoECOAE 兼容层未实现。
+- Data Energistics 兼容不包含三位一体合成系统；Data Sanctum Interface 的 unlimited 映射槽不做标签聚合；红石自动请求只在标签产出位于主输出/第一输出位置时生效；Data Energistics 长数字确认下的标签请求受 AE2 的 `int` 数量路径限制。
 - AE2 存储槽仍只能存一种物品；Interface 会把未配置的槽位作为标签溢出，但如果所有槽位都被其他配置占用，混合标签池仍受限制。
 - Export Bus 需要合成时每次按 1 个标签单位发起请求。
 - 终端请求标签的选择器只列出存在“直接产出标签”样板的标签；自动请求宿主的配置槽选择器在无合成卡时列出全部物品标签，有合成卡时只列出可合成标签。

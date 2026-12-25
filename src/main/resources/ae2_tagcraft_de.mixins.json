@@ -1,0 +1,22 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.xing_yu_dragon.ae2tagcraft.compat.de",
+    "compatibilityLevel": "JAVA_21",
+    "plugin": "com.xing_yu_dragon.ae2tagcraft.compat.de.DataEnergisticsCompatPlugin",
+    "mixins": [
+        "mixin.DataEnergisticsProcessingPatternEncodingMixin",
+        "mixin.DataEnergisticsPackagedPatternEncodingMixin",
+        "mixin.DataEnergisticsPatternMetadataTagMixin",
+        "mixin.DataSanctumInterfaceStockMixin",
+        "mixin.DataSanctumLargeInterfaceMenuMixin",
+        "mixin.RedstoneTuningAutoRequestMixin"
+    ],
+    "client": [
+        "client.CraftAmountScreenCompatMixin",
+        "client.InterfaceSlotSettingsScreenCompatMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

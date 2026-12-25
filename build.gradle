@@ -4,7 +4,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.74'
 }
 
-version = '1.1.1'
+version = '1.2.0'
 group = 'com.xing_yu_dragon.ae2tagcraft'
 
 base {
@@ -45,6 +45,7 @@ dependencies {
     // AE2, optional NeoECOAE, and its LDLib2 dependency.
     compileOnly fileTree(compileModsDir) {
         include '*appliedenergistics2-*.jar'
+        include '*data_energistics-*.jar'
         include 'neoecoae-*.jar'
         include 'ldlib2-*.jar'
     }

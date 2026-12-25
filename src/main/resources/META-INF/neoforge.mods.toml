@@ -4,7 +4,7 @@ license="AGPL-3.0-or-later"
 
 [[mods]]
 modId="ae2_tagcraft"
-version="1.1.1"
+version="1.2.0"
 displayName="AE2 Tag Craft"
 authors="xing_yu_dragon"
 description='''
@@ -14,6 +14,9 @@ AE2 Tag Craft —— 让 AE2 样板支持标签（tag）输入与产物，
 
 [[mixins]]
 config="ae2_tagcraft.mixins.json"
+
+[[mixins]]
+config="ae2_tagcraft_de.mixins.json"
 
 [[dependencies.ae2_tagcraft]]
     modId="neoforge"
@@ -41,5 +44,13 @@ config="ae2_tagcraft.mixins.json"
     modId="neoecoae"
     type="optional"
     versionRange="[21.2.3,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# Data Energistics compatibility is optional; the mod must still load without it.
+[[dependencies.ae2_tagcraft]]
+    modId="data_energistics"
+    type="optional"
+    versionRange="[3.3.5,)"
     ordering="AFTER"
     side="BOTH"

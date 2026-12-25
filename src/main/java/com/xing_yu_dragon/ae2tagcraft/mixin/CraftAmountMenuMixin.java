@@ -15,6 +15,7 @@ import appeng.menu.me.crafting.CraftConfirmMenu;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagKeys;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
+import com.xing_yu_dragon.ae2tagcraft.compat.de.DataEnergisticsCompat;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
 import com.xing_yu_dragon.ae2tagcraft.net.TagListPayload;
 import net.minecraft.network.chat.Component;
@@ -129,6 +130,7 @@ public abstract class CraftAmountMenuMixin {
             MenuOpener.open(CraftConfirmMenu.TYPE, player, locator);
             if (player.containerMenu instanceof CraftConfirmMenu ccc) {
                 ccc.setAutoStart(autoStart);
+                DataEnergisticsCompat.copyQuantityMode(self, ccc);
                 ccc.planJob(what.what(), amount, CalculationStrategy.REPORT_MISSING_ITEMS);
                 self.broadcastChanges();
             }

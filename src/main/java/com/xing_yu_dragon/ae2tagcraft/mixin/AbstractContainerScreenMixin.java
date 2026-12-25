@@ -2,6 +2,7 @@ package com.xing_yu_dragon.ae2tagcraft.mixin;
 
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
+import appeng.menu.slot.AppEngSlot;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagPatternComponents;
 import com.xing_yu_dragon.ae2tagcraft.ae2.TagSlotLookup;
@@ -53,7 +54,13 @@ public abstract class AbstractContainerScreenMixin {
         if (display == null) {
             return;
         }
-        this.renderSlotContents(guiGraphics, display, slot, null);
+        // AE2 normally hides AppEngSlot amounts through a ModifyVariable at the
+        // vanilla renderSlot STORE. Our HEAD cancellation never reaches that STORE.
+        // Honor the slot's hideAmount here so screens that draw their own amount
+        // (for example Data Sanctum Large Interface) do not get a second count
+        // from the vanilla item decoration.
+        boolean hideAmount = slot instanceof AppEngSlot appEngSlot && appEngSlot.isHideAmount();
+        this.renderSlotContents(guiGraphics, display, slot, hideAmount ? "" : null);
         this.ae2tagcraft$drawTagBadge(guiGraphics, slot);
         ci.cancel();
     }
