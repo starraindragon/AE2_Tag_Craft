@@ -24,7 +24,7 @@ AE2's native patterns plan, dispatch, and execute in terms of concrete item keys
 - A pattern input slot can mean "any member of this tag is acceptable";
 - A processing pattern output can mean "this craft returns a random member of this tag";
 - A player can request "any one item from this tag";
-- The ME Interface and the ExtendedAE ME Ex Interface / ME Oversize Interface (which reuse AE2 `InterfaceLogic`) can hold a tag in a config slot and work against the tag pool;
+- The ME Interface, vanilla AE2 Import Bus / Export Bus, and the ExtendedAE ME Ex Interface / ME Oversize Interface (which reuse AE2 `InterfaceLogic`) can hold a tag in a config slot and work against the tag pool;
 - Data Energistics' non-trinity request hosts (Data Sanctum Interface and its Large/Part variants, plus redstone-tuned automatic pattern provider requests) use the same tag semantics;
 - AdvancedAE's quantum computer, advanced processing patterns, and Quantum Crafter use the same tag semantics (see the compatibility layer);
 - ExtendedAE-Plus's super/ultimate super molecular assemblers keep the full tag-member pool for tag inputs;
@@ -39,7 +39,7 @@ Unless the design and this document are updated first, the following are outside
 - Data Energistics trinity crafting system support;
 - Data Sanctum Interface unlimited mapping slots with tag aggregation;
 - the Storage Level Emitter (it is not a crafting requester);
-- tag compatibility for the ME Import Bus, ME Export Bus, and AdvancedAE Stock Export Bus;
+- tag compatibility for AdvancedAE's own ME Import/Export Bus (`ImportExportBus`), ME Advanced IO Bus (`AdvancedIOBus`), and Stock Export Bus (`StockExportBus`);
 - tag compatibility for ExtendedAE's Extended Import/Export ports (the mod already provides tag input/output ports);
 - tag outputs for crafting, stonecutting, and smithing patterns (only processing patterns support tag outputs today).
 
@@ -53,11 +53,11 @@ Optional-mod compatibility is kept out of the core packages:
 - **Data Energistics**: Mixin config `ae2_tagcraft_de.mixins.json`, package `compat.de` (`DataEnergisticsCompatPlugin`, `compat.de.mixin`, `compat.de.client`). The ordinary reflection helper lives outside the Mixin package in `compat.de_support.DataEnergisticsCompat`; core mixins only call this helper;
 - **AdvancedAE**: Mixin config `ae2_tagcraft_advanced_ae.mixins.json`, package `compat.advancedae` (`AdvancedAECompatPlugin` plus `compat.advancedae.mixin`). Ordinary wrappers/helpers live in `compat.advancedae_support` (`TaggedAdvProcessingPattern`, `TaggedAECraftingPattern`, `QuantumCrafterCompat`);
 - **ExtendedAE-Plus**: Mixin config `ae2_tagcraft_extendedae_plus.mixins.json`, package `compat.extendedaeplus` (`ExtendedAEPlusCompatPlugin` plus `compat.extendedaeplus.mixin`);
-- **ExtendedAE**: the ME Ex Interface and ME Oversize Interface reuse AE2 `InterfaceLogic`, so no additional compatibility package is needed; Extended Import/Export ports are not targeted;
-- Optional mods are `compileOnly` dependencies and are not bundled. `mods.toml` declares optional dependencies (Data Energistics `[3.3.5,)`, AdvancedAE `[1.6.12,)`, ExtendedAE-Plus `[1.6.3,)`, NeoECOAE `[21.2.3,)`). Each optional Mixin config is guarded by its `...CompatPlugin` and skipped when the target mod is absent;
+- **ExtendedAE**: the ME Ex Interface and ME Oversize Interface reuse AE2 `InterfaceLogic`, so no additional compatibility package, dedicated mixin, or `mods.toml` dependency declaration is needed (it is a tested compatibility environment only); Extended Import/Export ports are not targeted;
+- Optional mods are `compileOnly` dependencies and are not bundled. The dependencies declared `optional` in `mods.toml` are Data Energistics `[3.3.5,)`, AdvancedAE `[1.6.12,)`, ExtendedAE-Plus `[1.6.3,)`, and NeoECOAE `[21.2.3,)`. The first three have dedicated Mixin configs guarded by their `...CompatPlugin` and are skipped when the target mod is absent; NeoECOAE has only the dependency declaration and no compatibility layer yet, and absence of any of them does not affect loading;
 - **Mixin package rule**: every package named by a `package` field in `ae2_tagcraft*.mixins.json` (and its subpackages) is a Mixin package. Do not put ordinary helper classes there and reference them from other mixins/classes: loading fails with `IllegalClassLoadError: ... is in a defined mixin package ... and cannot be referenced directly`. Keep only registered Mixin classes and the config plugin in those packages; place helpers in sibling packages such as `compat.advancedae_support` and `compat.de_support`. When moving a package, also remove the old source files and old `.class` outputs from the IDEA project;
 - Data Energistics compatibility does not touch trinity classes. It covers ordinary AE2 CPU, virtual output completion, processing-pattern matching, Data Sanctum Interface, and redstone-tuned pattern-provider requests. Pattern-encoding finalization points (`EncodedPatternRecipeReference.applyProcessingRecipeMetadata` and `PackagedPatternEncoding.complete`) are wrapped so crafting, stonecutting, smithing, and processing patterns receive `TagPatternData` on the actual encoding paths;
-- AdvancedAE compatibility covers the quantum computer execution layer, advanced processing patterns (encoder, direction retention, tooltip), and the Quantum Crafter (crafting patterns only); the Stock Export Bus is deliberately not supported;
+- AdvancedAE compatibility covers the quantum computer execution layer, advanced processing patterns (encoder, direction retention, tooltip), and the Quantum Crafter (crafting patterns only); AdvancedAE's own ME Import/Export Bus, ME Advanced IO Bus, and Stock Export Bus are deliberately not supported (vanilla AE2 Import Bus / Export Bus remain supported by the core layer);
 - ExtendedAE-Plus compatibility preserves the full tag-member pool on strict molecular assembler pattern inputs.
 
 ---
@@ -128,10 +128,12 @@ For a standalone terminal request (`CraftingLink.isStandalone()`), the caller (M
 
 - Only hosts explicitly configured with a tag target use tag-pool semantics; a concrete item config uses vanilla exact matching.
 - **ME Interface**: the gear menu for a config slot can convert it to a tag. All members of the tag in Interface storage are pooled as tag stock; missing stock triggers a request for any member of the tag; any returned member counts. Mixed members can overflow into unconfigured storage slots; if all slots are configured, AE2's one-item-type-per-storage-slot limit still applies (see section 8).
+- **Import Bus (vanilla AE2)**: middle-clicking a config slot can convert it to a tag. The import filter accepts every member of the configured tag. The Import Bus has no Crafting Card upgrade.
+- **Export Bus (vanilla AE2)**: middle-clicking a config slot can convert it to a tag. Normal export picks any available tag member; when none is available, or in CRAFT_ONLY mode with a Crafting Card, it requests the tag from the network.
 - **ExtendedAE ME Ex Interface / ME Oversize Interface**: these reuse AE2 `InterfaceLogic`, so tag configuration, member-pool stock aggregation, and missing-stock automatic requests follow the Interface path above with no dedicated Mixin.
-- **ME Import Bus / ME Export Bus are no longer supported**: 1.3.0 removed their tag compatibility, middle-click tag entry, menu actions, and import-filter/export hooks; their config slots behave like vanilla. AdvancedAE Stock Export Bus is also not supported.
+- **AdvancedAE buses are not supported**: AdvancedAE's own ME Import/Export Bus (`ImportExportBus`), ME Advanced IO Bus (`AdvancedIOBus`), and Stock Export Bus (`StockExportBus`) are not tag-compatible; the core mixins exclude `net.pedroksl.advanced_ae.*` subclasses. Vanilla AE2 Import Bus / Export Bus keep tag support.
 - The config slot still stores the original item key, with the tag id in that item's `SLOT_TAG` component, so it can be restored to a concrete item.
-- Automatic-host config pickers (Interface family) list every tag the configured item belongs to when no Crafting Card is installed. With a Crafting Card, they list only tags that have at least one member with a crafting pattern. The terminal tag-request picker still limits candidates to tags the network can directly produce through a tag-output pattern.
+- Automatic-host config pickers list every tag the configured item belongs to when no Crafting Card is installed. With a Crafting Card (Interface / Export Bus), they list only tags that have at least one member with a crafting pattern; Import Bus has no Crafting Card and lists all tags. The terminal tag-request picker still limits candidates to tags the network can directly produce through a tag-output pattern.
 - AdvancedAE advanced processing pattern tooltips replace the covered concrete input with the tag input line (keeping direction suffixes, e.g. `Uses: 4 x #c:gems (U)`). Ordinary AE2 pattern tooltips still use the `Tag Requirement` / `Tag Output` property rows.
 
 ### 2.6 Tag member normalization
@@ -170,8 +172,9 @@ AE2 adaptation, tag keys, pattern data, and calculation helpers:
 - `TaggedPatternDetails`: splits inputs into concrete and tag pools, resolves tag outputs, and provides the tag-replaced tooltip input list (`ae2tagcraft$getTooltipInputs`);
 - `TaggedMolecularPatternDetails`: implements `IMolecularAssemblerSupportedPattern` for crafting, stonecutting, and smithing patterns;
 - `TagPatterns`: wraps/decodes pattern details;
-- `TagConfigKeys`: parsing/removing the tag marker on ME Interface (and Interface-logic-compatible) config slots;
+- `TagConfigKeys`: parsing/removing the tag marker on ME Interface / Import Bus / Export Bus (and Interface-logic-compatible) config slots;
 - `TagRequestSupport`: candidate-tag calculation and network helper for automatic hosts;
+- `TagAwarePartitionList`: Import Bus filter wrapper that accepts tag members;
 - `CraftingTreeProcessTagExt`, `CraftingProviderIndexSupport`: planning and pattern-index helpers;
 - `TagSlotLookup`, `TagSubstitutionToggle`: small interfaces used by the encoding terminal and screens.
 
@@ -286,11 +289,22 @@ SetStockAmountScreen (gear menu)
     ├─ pull tag members from the network
     └─ missing stock → MultiCraftingTracker → tag request
 
-ME Import Bus / ME Export Bus:
-Not supported (1.3.0 removed the middle-click entry, menu actions, import-filter wrapper, and export hooks).
+Export Bus (vanilla AE2):
+AEBaseScreenMixin (middle-click config slot)
+→ IOBusMenuMixin select/restore tag
+→ TagRequestPickerScreen
+→ ExportBusPartMixin.doBusWork
+        ├─ normal export: pick any available tag member
+        └─ missing/CRAFT_ONLY: requestCrafting(AETagKey)
 
-AdvancedAE Stock Export Bus:
-Not supported.
+Import Bus (vanilla AE2):
+AEBaseScreenMixin (middle-click config slot)
+→ IOBusMenuMixin select/restore tag
+→ TagRequestPickerScreen
+→ IOBusPartMixin.getFilter → TagAwarePartitionList (accept any tag member)
+
+AdvancedAE ME Import/Export Bus / ME Advanced IO Bus / Stock Export Bus:
+Not supported (core mixins exclude net.pedroksl.advanced_ae.* subclasses).
 
 AdvancedAE quantum computer:
 AdvCraftingCPULogicMixin (plus task-class Accessor/Invoker)
@@ -345,6 +359,7 @@ These classes only expose private AE2 fields/methods. A signature or field-name 
 | `SmithingTransformRecipeAccessor` | `SmithingTransformRecipe` | three smithing ingredients |
 | `SmithingTrimRecipeAccessor` | `SmithingTrimRecipe` | three trim ingredients |
 | `MultiCraftingTrackerInvoker` | `MultiCraftingTracker` | query whether a slot request is busy |
+| `IOBusPartInvoker` | `IOBusPart` | call the protected `availableSlots` method |
 
 ### 5.2 Capability / UI glue
 
@@ -360,6 +375,8 @@ These classes only expose private AE2 fields/methods. A signature or field-name 
 | `CraftingPlanSummaryMixin` | Replaces tag-entry available amounts with the sum of member stock. |
 | `NetworkCraftingProvidersProviderStateMixin` | Registers tag-output patterns under every tag member key. This is only a lookup index and does not replace the `T⊆S` check. |
 | `SetStockAmountMenuMixin`, `SetStockAmountScreenMixin` | Interface gear/amount screen tag conversion and restore; keep the vanilla "config key == whatToStock" save check working. |
+| `IOBusMenuMixin`, `AEBaseScreenMixin` | Vanilla AE2 Import/Export Bus config-slot middle-click, tag list, and set/restore actions. |
+| `IOBusPartMixin` | Adds the tag-aware Import Bus filter on top of the vanilla partition list (excludes AdvancedAE buses). |
 
 ### 5.3 Core logic rewrites
 
@@ -372,6 +389,7 @@ These change AE2's planning/execution semantics. When porting, compare each one 
 | `CraftingCpuLogicMixin` | Tag waiting matching, final-output counting/delivery, stall replanning, `tagOutputUsed`/`replanAttempts` persistence. |
 | `CraftAmountMenuMixin` | Terminal tag-request list and the "craft only what is missing" confirmation path. |
 | `InterfaceLogicMixin` | Interface tag-stock filtering, aggregation, network refill, and tag requests. |
+| `ExportBusPartMixin` | Vanilla AE2 Export Bus tag-member export, tag requests, and target-capacity simulation (excludes AdvancedAE buses). |
 
 ### 5.4 Known fragile points
 
@@ -396,10 +414,10 @@ These change AE2's planning/execution semantics. When porting, compare each one 
    `ItemTagMembers` clears its cache on `TagsUpdatedEvent`; encoded patterns only store tag ids, so members are resolved at execution time. A data-pack reload can make a job see different members before and after the reload; avoid changing tags during active jobs, and reinsert patterns after tag changes.
 
 7. **Config-slot tag marker**  
-   Interface-family automatic-host tag configs are "vanilla item + `SLOT_TAG` component", not an `AETagKey` stored directly. This preserves vanilla item slots, `FakeSlot`, and the `SetStockAmountMenu` save check. Do not break the `config` / `whatToStock` equality check when changing the config UI.
+   Interface / Export Bus automatic-host tag configs are "vanilla item + `SLOT_TAG` component", not an `AETagKey` stored directly. This preserves vanilla item slots, `FakeSlot`, and the `SetStockAmountMenu` save check. Do not break the `config` / `whatToStock` equality check when changing the config UI.
 
 8. **Shadowing inherited members**  
-   Mixin `@Shadow` does not resolve a method or field that is only declared in a superclass of the target class. The 1.1.0 Import/Export Bus compatibility layer hit this with `ExportBusPart.availableSlots()`, which is declared in `IOBusPart`: the client failed at startup with `@Shadow method availableSlots ... was not located in the target class`. Use an `@Invoker`/accessor on the declaring class instead. Check every new shadow against the actual target class, not just its supertypes (the old Bus compatibility classes were removed in 1.3.0).
+   Mixin `@Shadow` does not resolve a method or field that is only declared in a superclass of the target class. The 1.1.0 Import/Export Bus compatibility layer hit this with `ExportBusPart.availableSlots()`, which is declared in `IOBusPart`: the client failed at startup with `@Shadow method availableSlots ... was not located in the target class`. Use an `@Invoker`/accessor on the declaring class (`IOBusPartInvoker`) instead. Check every new shadow against the actual target class, not just its supertypes.
 
 9. **Ambiguous overloads in injection targets**  
    `@Inject(method = "updatePlan")` on `InterfaceLogic` resolved to the no-arg overload `updatePlan()` instead of `updatePlan(int)`, so Mixin rejected the handler signature. Always specify the full descriptor for overloaded targets (for example `updatePlan(I)V`) and keep the handler arguments consistent with that overload.
@@ -440,7 +458,7 @@ These change AE2's planning/execution semantics. When porting, compare each one 
 | `DataSanctumInterfaceStockMixin`, `DataSanctumLargeInterfaceMenuMixin`, `RedstoneTuningAutoRequestMixin` | DE interface tag stock/automatic requests and redstone-tuned requests. |
 | `CraftAmountScreenCompatMixin`, `InterfaceSlotSettingsScreenCompatMixin` (client) | Tag conversion/picker entries in DE screens. |
 
-> 1.3.0 removed the AdvancedAE Stock Export Bus mixins (`StockExportBus*`) and the core ME Import/Export Bus compatibility (`IOBusMenuMixin`, `IOBusPartMixin`, `ExportBusPartMixin`, `IOBusPartInvoker`, `ExportBusPartInvoker`, `AEBaseScreenMixin`, `TagAwarePartitionList`). Do not restore them from older checklists.
+> 1.3.0 removed the AdvancedAE Stock Export Bus mixins (`StockExportBus*`); AdvancedAE's own ME Import/Export Bus (`ImportExportBus`), ME Advanced IO Bus (`AdvancedIOBus`), and Stock Export Bus (`StockExportBus`) are not tag-compatible. Vanilla AE2 Import Bus / Export Bus compatibility remains in the core mixins (`AEBaseScreenMixin`, `IOBusMenuMixin`, `IOBusPartMixin`, `ExportBusPartMixin`, `IOBusPartInvoker`, `TagAwarePartitionList`), with package-prefix guards excluding `net.pedroksl.advanced_ae.*` subclasses.
 
 ---
 
@@ -495,11 +513,12 @@ Inspect these in order. Do not stop at fixing compile errors.
 - [ ] `CraftAmountMenu` / `CraftAmountScreen`;
 - [ ] `SetProcessingPatternAmountScreen`;
 - [ ] `SetStockAmountMenu` / `SetStockAmountScreen`;
+- [ ] actual class names and inheritance of `IOBusMenu` / `IOBusScreen` / `ExportBusScreen`; confirm the `net.pedroksl.advanced_ae.*` guards in `ExportBusPartMixin` / `IOBusPartMixin` still exclude AdvancedAE buses;
 - [ ] `ScreenStyle` widget layouts and the `getWidget` injection;
 - [ ] NeoForge `RegisterPayloadHandlersEvent`, payload registration, and client-handler isolation;
 - [ ] `ClientTagListHandler` screen checks, so a config-slot tag list is not mistaken for a terminal request list.
 - [ ] AdvancedAE advanced encoder screen/menu widgets and input-row rendering;
-- [ ] ME Import/Export Bus tag compatibility is removed; do not restore `IOBus*` / `AEBaseScreenMixin` injectors.
+- [ ] AdvancedAE's own ME Import/Export Bus / ME Advanced IO Bus / Stock Export Bus do not get tag compatibility; vanilla AE2 Import/Export Bus keep their tag compatibility.
 
 ### Data and caches
 
@@ -509,7 +528,7 @@ Inspect these in order. Do not stop at fixing compile errors.
 
 ### Do not forget to verify
 
-- [ ] A successful build does not mean mixins injected successfully. Start the client and open the encoding terminal, crafting amount screen, ME Interface config, and ExtendedAE ME Ex Interface / ME Oversize Interface config;
+- [ ] A successful build does not mean mixins injected successfully. Start the client and open the encoding terminal, crafting amount screen, ME Interface config, Import Bus config, Export Bus config, and ExtendedAE ME Ex Interface / ME Oversize Interface config;
 - [ ] with AdvancedAE and ExtendedAE-Plus installed, verify the advanced pattern encoder, Quantum Crafter, quantum computer, and super assembler matrices; also verify startup with those optional mods absent (their plugins must skip the Mixin configs);
 - [ ] ordinary (non-tag) AE2 crafting still works;
 - [ ] tag jobs and normal jobs can run concurrently;
@@ -565,9 +584,11 @@ Restart the client after changing code; running `compileJava` is not a build.
 
 5. **Automatic request hosts**
 - ME Interface (block + part): gear amount screen → "Request Tag" → select tag → save; Interface stock pools tag members and requests missing stock as a tag;
+- Import Bus (vanilla AE2): middle-click config slot → select tag; import accepts any tag member; all item tags are listed;
+- Export Bus (vanilla AE2): middle-click config slot → select tag → normal export / Crafting Card request; without a Crafting Card all item tags are listed, with one only craftable tags are listed;
+- Reopening the picker can restore a normal item; empty Import/Export Bus config slots do not open the picker;
 - ExtendedAE ME Ex Interface / ME Oversize Interface: reuse the Interface config flow; paging, per-page config slots, tag-member stock aggregation, any-member output, and missing-stock requests all work;
-- Reopening the picker can restore a normal item; without a Crafting Card all tags of the item are listed, with one only tags having at least one craftable member are listed;
-- **No longer tested / not supported**: ME Import Bus, ME Export Bus, AdvancedAE Stock Export Bus; ExtendedAE Extended Import/Export ports (the mod already provides tag input/output ports);
+- **No longer tested / not supported**: AdvancedAE's own ME Import/Export Bus (`ImportExportBus`), ME Advanced IO Bus (`AdvancedIOBus`), and Stock Export Bus (`StockExportBus`); ExtendedAE Extended Import/Export ports (the mod already provides tag input/output ports);
 - Storage Level Emitter is not included (it is not a request initiator).
 
 6. **CPU save/reload**
@@ -613,12 +634,13 @@ Restart the client after changing code; running `compileJava` is not a build.
 
 - Tag outputs currently support processing patterns only; crafting, stonecutting, and smithing output slots cannot be tagged yet.
 - Tag-output matching is conservative (`T ⊆ S`); partially overlapping tag outputs are not valid paths.
-- Automatic request hosts have partial tag support: AE2's ME Interface, ExtendedAE's ME Ex Interface / ME Oversize Interface, and Data Energistics' Data Sanctum Interface and redstone-tuned pattern provider are covered. Storage Level Emitter, ME Import/Export Buses, and AdvancedAE Stock Export Bus are not adapted.
-- **ME Import Bus, ME Export Bus, and AdvancedAE Stock Export Bus are not tag-compatible**; **ExtendedAE's Extended Import/Export ports are not additionally supported** (the mod already has tag input/output ports).
-- AdvancedAE's quantum computer, advanced processing patterns, and Quantum Crafter are adapted (the Quantum Crafter supports crafting patterns only and not processing patterns); AdvancedAE Stock Export Bus is not adapted; NeoECOAE compatibility is not implemented.
+- Automatic request hosts have partial tag support: AE2's ME Interface, Import Bus, Export Bus, ExtendedAE's ME Ex Interface / ME Oversize Interface, and Data Energistics' Data Sanctum Interface and redstone-tuned pattern provider are covered. Storage Level Emitter and AdvancedAE's bus items are not adapted.
+- **AdvancedAE's own ME Import/Export Bus (`ImportExportBus`), ME Advanced IO Bus (`AdvancedIOBus`), and Stock Export Bus (`StockExportBus`) are not tag-compatible**; **ExtendedAE's Extended Import/Export ports are not additionally supported** (the mod already has tag input/output ports); vanilla AE2 Import Bus / Export Bus remain tag-compatible.
+- AdvancedAE's quantum computer, advanced processing patterns, and Quantum Crafter are adapted (the Quantum Crafter supports crafting patterns only and not processing patterns); AdvancedAE's bus items are not adapted; NeoECOAE compatibility is not implemented.
 - Data Energistics compatibility excludes the trinity crafting system. Data Sanctum Interface's unlimited mapping slots do not aggregate tags; redstone automatic requests use the tag only when it is the primary/first output; Data Energistics long-amount confirmation for tag requests is limited to AE2's integer amount path.
 - AE2 storage slots still hold one item type each; Interface uses unconfigured slots as tag overflow, but if all slots are configured, mixed-member tag pools remain limited.
-- The terminal tag-request picker only offers tags with patterns that directly produce the tag; Interface-family automatic-host config pickers list all tags without a Crafting Card and only craftable tags with one.
+- Export Bus requests one tag unit at a time when it must craft.
+- The terminal tag-request picker only offers tags with patterns that directly produce the tag; automatic-host config pickers list all tags without a Crafting Card and only craftable tags with one (Interface / Export Bus).
 - AdvancedAE advanced processing pattern tooltips display tag inputs as input rows replacing the covered concrete input (with direction suffixes such as `(U)` attached to the tag row); ordinary AE2 pattern tooltips still use `Tag Requirement` / `Tag Output` property rows.
 - For identical member sets, the lexicographically smallest tag id wins; changing this rule affects already encoded patterns.
 - Tag members are resolved at runtime from data packs/registries; modifying tags during active jobs may make planning and execution disagree.

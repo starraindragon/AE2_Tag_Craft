@@ -24,7 +24,7 @@ AE2 原生样板按“具体物品键”规划、发货和执行。AE2 Tag Craft
 - 样板输入可以表示“这个槽位接受某个标签的任意成员”；
 - 处理样板输出可以表示“本次产出是该标签的随机成员”；
 - 玩家可以请求“标签中的任意一个物品”；
-- ME Interface 及复用其逻辑的 ExtendedAE ME 扩展接口 / ME 超大接口可以在配置槽中配置标签，并按标签池工作；
+- ME Interface、AE2 原版 Import Bus / Export Bus，以及复用接口逻辑的 ExtendedAE ME 扩展接口 / ME 超大接口可以在配置槽中配置标签，并按标签池工作；
 - Data Energistics 的非三位一体请求宿主（Data Sanctum Interface 及其 Large/Part 形态，以及红石调谐样板供应器的自动请求）使用同一套标签语义；
 - AdvancedAE 的量子计算机、高级处理样板和量子合成器使用同一套标签语义（见兼容层）；
 - ExtendedAE-Plus 的超级 / 终极超级装配矩阵保留标签输入的完整成员池；
@@ -39,7 +39,7 @@ AE2 原生样板按“具体物品键”规划、发货和执行。AE2 Tag Craft
 - Data Energistics 三位一体合成系统适配；
 - Data Sanctum Interface 的 unlimited 映射槽标签聚合；
 - Storage Level Emitter（它不是合成请求发起者）；
-- ME 输入总线 / ME 输出总线、AdvancedAE 库存输出总线（Stock Export Bus）的标签兼容；
+- AdvancedAE 的 ME 输入输出总线（ImportExportBus）、ME 高级 IO 总线（AdvancedIOBus）、库存输出总线（StockExportBus）的标签兼容；
 - ExtendedAE 的扩展输入/输出端口标签兼容（该模组已有标签输入/输出端口）；
 - 为合成、切石、锻造样板增加标签输出（目前仅处理样板支持标签输出）。
 
@@ -53,11 +53,11 @@ AE2 原有样板数据组件（`ENCODED_*`）保持不变；标签信息挂在�
 - **Data Energistics**：Mixin 配置为 `ae2_tagcraft_de.mixins.json`，包为 `compat.de`（含 `DataEnergisticsCompatPlugin`、`compat.de.mixin` 和 `compat.de.client`）；普通反射辅助类位于独立包 `compat.de_support.DataEnergisticsCompat`，核心 Mixin 只调用该辅助类；
 - **AdvancedAE**：Mixin 配置为 `ae2_tagcraft_advanced_ae.mixins.json`，包为 `compat.advancedae`（含 `AdvancedAECompatPlugin` 与 `compat.advancedae.mixin`）；普通包装/辅助类位于独立包 `compat.advancedae_support`（`TaggedAdvProcessingPattern`、`TaggedAECraftingPattern`、`QuantumCrafterCompat`）；
 - **ExtendedAE-Plus**：Mixin 配置为 `ae2_tagcraft_extendedae_plus.mixins.json`，包为 `compat.extendedaeplus`（含 `ExtendedAEPlusCompatPlugin` 与 `compat.extendedaeplus.mixin`）；
-- **ExtendedAE**：ME 扩展接口 / ME 超大接口复用 AE2 `InterfaceLogic`，不建立额外兼容包；不兼容其扩展输入/输出端口；
-- 可选模组只作为 `compileOnly` 依赖，不打包进本模组；`mods.toml` 声明可选依赖（Data Energistics `[3.3.5,)`、AdvancedAE `[1.6.12,)`、ExtendedAE-Plus `[1.6.3,)`、NeoECOAE `[21.2.3,)`），各可选 Mixin 配置由对应的 `...CompatPlugin` 在目标模组不存在时跳过，未安装时不影响加载；
+- **ExtendedAE**：ME 扩展接口 / ME 超大接口复用 AE2 `InterfaceLogic`，不建立额外兼容包，也没有 ExtendedAE 专用 Mixin 或 `mods.toml` 依赖声明（仅列入已验证兼容环境）；不兼容其扩展输入/输出端口；
+- 可选模组只作为 `compileOnly` 依赖，不打包进本模组；`mods.toml` 中声明为 `optional` 的依赖是 Data Energistics `[3.3.5,)`、AdvancedAE `[1.6.12,)`、ExtendedAE-Plus `[1.6.3,)`、NeoECOAE `[21.2.3,)`；前三者带专用 Mixin 配置并由对应的 `...CompatPlugin` 在目标模组不存在时跳过，NeoECOAE 仅保留依赖声明，未安装时不影响加载；
 - **Mixin 包约束**：`ae2_tagcraft*.mixins.json` 中 `package` 指定的包及其子包都是 Mixin 包。不要把普通辅助类放在这些包里再被其它 Mixin/类引用，否则加载时会抛出 `IllegalClassLoadError: ... is in a defined mixin package ... and cannot be referenced directly`。这些包内只保留已登记的 Mixin 类和配置插件；辅助类放 `compat.advancedae_support`、`compat.de_support` 这类平级独立包。移动包名后要同时清理 IDEA 工程中的旧源文件和旧 class 输出；
 - Data Energistics 不触碰三位一体类；覆盖普通 AE2 CPU、虚拟输出完成、处理样板匹配、Data Sanctum Interface 与红石调谐样板供应器自动请求；在 Data Energistics 样板编码最终返回点（`EncodedPatternRecipeReference.applyProcessingRecipeMetadata` 与 `PackagedPatternEncoding.complete`）补写标签数据；
-- AdvancedAE 兼容覆盖量子计算机执行层、高级处理样板（编码器、方向保留、tooltip）、量子合成器（仅合成样板）；库存输出总线（Stock Export Bus）不做兼容；
+- AdvancedAE 兼容覆盖量子计算机执行层、高级处理样板（编码器、方向保留、tooltip）、量子合成器（仅合成样板）；AdvancedAE 自带的 ME 输入输出总线、ME 高级 IO 总线、库存输出总线不做兼容（AE2 原版 Import Bus / Export Bus 仍按核心层兼容）；
 - ExtendedAE-Plus 兼容只保留严格分子装配机样板输入的完整标签成员池。
 
 ---
@@ -128,10 +128,12 @@ remainingAmount = max(0, remainingAmount - 本次实际返回数量)
 
 - 只有显式配置为标签目标的宿主才使用标签池语义；配置为具体物品时按原版精确匹配。
 - **ME Interface**：配置槽齿轮界面可把配置槽转成标签；接口存储中该标签全部成员的库存合计为标签库存；混合成员可使用未配置的存储槽位作为溢出，缺少多少就请求标签任意成员；返回的任意成员都计入（若所有槽位都被其他配置占用，则仍受单槽类型限制，见第 8 节）。
+- **Import Bus（AE2 原版）**：配置槽中键可转成标签；导入过滤器接受该标签全部成员；Import Bus 没有合成卡升级。
+- **Export Bus（AE2 原版）**：配置槽中键可转成标签；正常导出时从标签成员中任取可用成员；缺货或处于 CRAFT_ONLY 且装有合成卡时，向网络请求标签。
 - **ExtendedAE ME 扩展接口 / ME 超大接口**：复用 AE2 `InterfaceLogic`，标签配置、库存聚合和缺料自动请求直接沿用上述接口逻辑，不新增专用 Mixin。
-- **不再支持 ME 输入总线 / ME 输出总线**：1.3.0 已移除总线标签兼容、中键标签入口和导入过滤器包装；总线配置槽按原版行为工作。AdvancedAE 库存输出总线也不做兼容。
+- **AdvancedAE 总线不做兼容**：AdvancedAE 的 ME 输入输出总线（ImportExportBus）、ME 高级 IO 总线（AdvancedIOBus）、库存输出总线（StockExportBus）均不接入标签兼容；核心 Mixin 对 `net.pedroksl.advanced_ae.*` 子类做了排除保护。AE2 原版 Import Bus / Export Bus 仍保留标签兼容。
 - 配置槽本身仍保存原版物品键，标签 id 存放在该物品的 `SLOT_TAG` 组件中，因此可以恢复成普通物品。
-- 自动请求宿主（接口类）的配置槽选择器在未安装合成卡时列出该物品所属的全部标签；安装合成卡时只列出至少有一个成员能合成的标签；终端请求标签选择器仍只列出网络能通过标签产出样板直接产出的标签。
+- 自动请求宿主的配置槽选择器在未安装合成卡时列出该物品所属的全部标签；安装合成卡（Interface / Export Bus）时只列出至少有一个成员能合成的标签；Import Bus 没有合成卡升级，列出全部标签；终端请求标签选择器仍只列出网络能通过标签产出样板直接产出的标签。
 - AdvancedAE 高级处理样板 tooltip 会把标签输入替换被覆盖的具体输入并显示为输入行（保留方向后缀，例如 `使用: 4 x #c:gems (U)`）；普通 AE2 样板 tooltip 仍使用“标签需求 / 标签产出”属性行。
 
 ### 2.6 标签成员归一
@@ -170,8 +172,9 @@ AE2 适配、标签键、样板数据和计算辅助：
 - `TaggedPatternDetails`：输入池拆分（具体池 + 标签池）、输出标签解析，以及供 tooltip 使用的标签替换输入列表（`ae2tagcraft$getTooltipInputs`）；
 - `TaggedMolecularPatternDetails`：合成/切石/锻造样板对 `IMolecularAssemblerSupportedPattern` 的实现；
 - `TagPatterns`：从样板物品包装/解码出上述样板详情；
-- `TagConfigKeys`：ME Interface 及复用接口逻辑的配置槽的标签组件解析和恢复；
+- `TagConfigKeys`：ME Interface / Import Bus / Export Bus 及复用接口逻辑的配置槽的标签组件解析和恢复；
 - `TagRequestSupport`：自动请求宿主的候选标签计算、网络访问辅助；
+- `TagAwarePartitionList`：Import Bus 过滤器包装，让标签成员通过；
 - `CraftingTreeProcessTagExt`、`CraftingProviderIndexSupport`：规划/样板索引辅助；
 - `TagSlotLookup`、`TagSubstitutionToggle`：编码终端和界面的小接口。
 
@@ -285,11 +288,22 @@ SetStockAmountScreen（齿轮界面）
     ├─ 从网络补标签成员
     └─ 缺货 → MultiCraftingTracker → 标签请求
 
-ME 输入总线 / ME 输出总线：
-不兼容（1.3.0 已移除中键入口、菜单动作、导入过滤器包装和导出兼容）。
+Export Bus（AE2 原版）：
+AEBaseScreenMixin（中键配置槽）
+→ IOBusMenuMixin 选择标签 / 恢复
+→ TagRequestPickerScreen
+→ ExportBusPartMixin.doBusWork
+        ├─ 正常导出：从标签成员任取可用成员
+        └─ 缺货/CRAFT_ONLY：requestCrafting(AETagKey)
 
-AdvancedAE 库存输出总线（Stock Export Bus）：
-不兼容。
+Import Bus（AE2 原版）：
+AEBaseScreenMixin（中键配置槽）
+→ IOBusMenuMixin 选择标签 / 恢复
+→ TagRequestPickerScreen
+→ IOBusPartMixin.getFilter → TagAwarePartitionList（接受任意标签成员）
+
+AdvancedAE 的 ME 输入输出总线 / ME 高级 IO 总线 / 库存输出总线：
+不兼容（核心 Mixin 对 net.pedroksl.advanced_ae.* 子类排除）。
 
 AdvancedAE 量子计算机：
 AdvCraftingCPULogicMixin（及任务类 Accessor/Invoker）
@@ -344,6 +358,7 @@ ClientTagListHandler → TagRequestPickerScreen
 | `SmithingTransformRecipeAccessor` | `SmithingTransformRecipe` | 读取锻造三配料 |
 | `SmithingTrimRecipeAccessor` | `SmithingTrimRecipe` | 读取纹饰锻造三配料 |
 | `MultiCraftingTrackerInvoker` | `MultiCraftingTracker` | 查询槽位请求是否忙碌 |
+| `IOBusPartInvoker` | `IOBusPart` | 调用 protected 的 `availableSlots` |
 
 ### 5.2 能力 / 界面适配
 
@@ -359,6 +374,8 @@ ClientTagListHandler → TagRequestPickerScreen
 | `CraftingPlanSummaryMixin` | 计划界面把标签条目可用量改为成员库存汇总。 |
 | `NetworkCraftingProvidersProviderStateMixin` | 把标签输出样板额外登记到标签全部成员键下；只影响样板查找索引，不能替代 `T⊆S` 判定。 |
 | `SetStockAmountMenuMixin`、`SetStockAmountScreenMixin` | ME Interface 齿轮/数量界面的标签转换与恢复；必须保持原版“配置键 == whatToStock”保存校验成立。 |
+| `IOBusMenuMixin`、`AEBaseScreenMixin` | AE2 原版 Import/Export Bus 配置槽的中键点击、标签列表与设置/恢复动作。 |
+| `IOBusPartMixin` | 在导入总线原版过滤器之外增加标签成员过滤（排除 AdvancedAE 总线）。 |
 
 ### 5.3 核心逻辑改写
 
@@ -371,6 +388,7 @@ ClientTagListHandler → TagRequestPickerScreen
 | `CraftingCpuLogicMixin` | 标签等待匹配、最终产物计数/交付、停滞重规划、`tagOutputUsed`/`replanAttempts` 持久化。 |
 | `CraftAmountMenuMixin` | 终端标签请求列表与“仅合成缺少数量”确认路径。 |
 | `InterfaceLogicMixin` | Interface 标签库存过滤、汇总、网络补货、标签请求。 |
+| `ExportBusPartMixin` | AE2 原版 Export Bus 标签成员导出、标签请求、目标容量模拟（排除 AdvancedAE 总线）。 |
 
 ### 5.4 已知脆弱点
 
@@ -395,10 +413,10 @@ ClientTagListHandler → TagRequestPickerScreen
    `ItemTagMembers` 在 `TagsUpdatedEvent` 清缓存；已编码样板里的 `TagStack` 只存 id，成员在执行时重新解析。数据包重载可能导致同一任务前后看到不同成员；编码/测试时不要在任务运行中修改标签。
 
 7. **配置槽标签标记**  
-   Interface 类自动请求宿主的标签配置是“原版物品 + `SLOT_TAG` 组件”，不是直接存 `AETagKey`。这保留了原版物品槽、`FakeSlot` 和 `SetStockAmountMenu` 的保存校验；改动配置槽 UI 时不要在保存前把 `config` 和 `whatToStock` 的相等等式弄坏。
+   Interface / Export Bus 等自动请求宿主的标签配置是“原版物品 + `SLOT_TAG` 组件”，不是直接存 `AETagKey`。这保留了原版物品槽、`FakeSlot` 和 `SetStockAmountMenu` 的保存校验；改动配置槽 UI 时不要在保存前把 `config` 和 `whatToStock` 的相等等式弄坏。
 
 8. **继承成员的 Shadow**  
-   `@Shadow` 不会解析只在目标类父类中声明的方法/字段。1.1.0 的 Import/Export Bus 兼容层曾在 `ExportBusPart.availableSlots()` 上踩到：该方法实际声明在 `IOBusPart`，客户端启动时报 `@Shadow method availableSlots ... was not located in the target class`。这种情况应在声明该成员的父类上加 `@Invoker`/Accessor。新增 Shadow 时按实际目标类核对，不要只看继承链（旧的 Bus 兼容类已在 1.3.0 移除）。
+   `@Shadow` 不会解析只在目标类父类中声明的方法/字段。1.1.0 的 Import/Export Bus 兼容层曾在 `ExportBusPart.availableSlots()` 上踩到：该方法实际声明在 `IOBusPart`，客户端启动时报 `@Shadow method availableSlots ... was not located in the target class`。这种情况应在声明该成员的父类上加 `@Invoker`/Accessor（例如 `IOBusPartInvoker`）。新增 Shadow 时按实际目标类核对，不要只看继承链。
 
 9. **注入目标存在重载**  
    `InterfaceLogic` 的 `@Inject(method = "updatePlan")` 会解析到无参重载 `updatePlan()`，而不是 `updatePlan(int)`，导致 Mixin 拒绝处理器签名。对重载方法必须写完整描述符（例如 `updatePlan(I)V`），并让处理器参数与该重载一致。
@@ -439,7 +457,7 @@ ClientTagListHandler → TagRequestPickerScreen
 | `DataSanctumInterfaceStockMixin`、`DataSanctumLargeInterfaceMenuMixin`、`RedstoneTuningAutoRequestMixin` | DE 接口标签库存/自动请求与红石调谐请求。 |
 | `CraftAmountScreenCompatMixin`、`InterfaceSlotSettingsScreenCompatMixin`（client） | DE 界面中的标签转换/选择入口。 |
 
-> 1.3.0 已移除 AdvancedAE 库存输出总线相关 Mixin（`StockExportBus*`）以及核心 ME 输入/输出总线兼容（`IOBusMenuMixin`、`IOBusPartMixin`、`ExportBusPartMixin`、`IOBusPartInvoker`、`ExportBusPartInvoker`、`AEBaseScreenMixin`、`TagAwarePartitionList`）。不要按旧清单恢复它们。
+> 1.3.0 已移除 AdvancedAE 库存输出总线相关 Mixin（`StockExportBus*`）；AdvancedAE 自带的 ME 输入输出总线（ImportExportBus）、ME 高级 IO 总线（AdvancedIOBus）、库存输出总线（StockExportBus）不做标签兼容。AE2 原版 Import Bus / Export Bus 的标签兼容仍保留在核心 Mixin（`AEBaseScreenMixin`、`IOBusMenuMixin`、`IOBusPartMixin`、`ExportBusPartMixin`、`IOBusPartInvoker`、`TagAwarePartitionList`），并对 `net.pedroksl.advanced_ae.*` 子类加了排除保护。
 
 ---
 
@@ -495,11 +513,12 @@ ClientTagListHandler → TagRequestPickerScreen
 - [ ] `CraftAmountMenu` / `CraftAmountScreen`；
 - [ ] `SetProcessingPatternAmountScreen`；
 - [ ] `SetStockAmountMenu` / `SetStockAmountScreen`；
+- [ ] `IOBusMenu` / `IOBusScreen` / `ExportBusScreen` 的实际类名和继承关系；确认 `ExportBusPartMixin` / `IOBusPartMixin` 的 `net.pedroksl.advanced_ae.*` 排除保护仍有效；
 - [ ] `ScreenStyle` 控件布局与 `getWidget` 注入；
 - [ ] NeoForge `RegisterPayloadHandlersEvent`、payload 注册和客户端 handler 隔离；
 - [ ] `ClientTagListHandler` 对不同屏幕类型的判断（避免误把配置槽列表当成终端请求列表）。
 - [ ] AdvancedAE 高级样板编码器屏幕 `AdvPatternEncoderScreen` / `AdvPatternEncoderMenu` 的控件与输入行渲染；
-- [ ] ME 输入/输出总线标签兼容已移除；不要恢复 `IOBus*` / `AEBaseScreenMixin` 相关注入。
+- [ ] AdvancedAE 自带的 ME 输入输出总线 / ME 高级 IO 总线 / 库存输出总线不接入标签兼容；AE2 原版 Import/Export Bus 标签兼容保留。
 
 ### 数据与缓存
 
@@ -509,7 +528,7 @@ ClientTagListHandler → TagRequestPickerScreen
 
 ### 不要忘记的验证
 
-- [ ] 构建通过不代表 mixin 注入成功；启动客户端，打开编码终端、合成数量界面、ME Interface 配置、ExtendedAE ME 扩展接口 / ME 超大接口配置；
+- [ ] 构建通过不代表 mixin 注入成功；启动客户端，打开编码终端、合成数量界面、ME Interface 配置、Import Bus 配置、Export Bus 配置、ExtendedAE ME 扩展接口 / ME 超大接口配置；
 - [ ] 分别安装 AdvancedAE、ExtendedAE-Plus 时验证高级样板编码器、量子合成器、量子计算机与超级装配矩阵；也验证不安装这些可选模组时能正常启动（插件应跳过对应 Mixin）；
 - [ ] 普通（无标签）AE2 合成仍正常；
 - [ ] 带标签任务与普通任务可并行；
@@ -563,9 +582,11 @@ ClientTagListHandler → TagRequestPickerScreen
 
 5. **非终端请求宿主**
 - ME Interface（方块 + Part）：齿轮数量界面 → “转为请求标签” → 选择标签 → 保存；接口库存按标签成员合计，缺料时请求标签；
+- Import Bus（AE2 原版）：中键配置槽 → 选择标签；导入接受标签任意成员；列出全部物品标签；
+- Export Bus（AE2 原版）：中键配置槽 → 选择标签 → 正常导出/缺货合成卡请求；无合成卡列出全部物品标签，有合成卡只列出可合成标签；
+- 再次打开选择器可恢复普通物品；空 Import/Export Bus 配置槽不弹选择器；
 - ExtendedAE ME 扩展接口 / ME 超大接口：复用 Interface 配置流程；翻页后各页配置槽、标签库存汇总、任意成员出货与缺料请求正常；
-- 再次打开选择器可恢复普通物品；未安装合成卡时列出该物品所属全部标签，安装合成卡时只列出至少有一个成员可合成的标签；
-- **不再测试/不支持**：ME 输入总线、ME 输出总线、AdvancedAE 库存输出总线；ExtendedAE 扩展输入/输出端口（该模组已有标签输入/输出端口）；
+- **不再测试/不支持**：AdvancedAE 自带的 ME 输入输出总线（ImportExportBus）、ME 高级 IO 总线（AdvancedIOBus）、库存输出总线（StockExportBus）；ExtendedAE 扩展输入/输出端口（该模组已有标签输入/输出端口）；
 - Storage Level Emitter 不接入（不是请求发起者）。
 
 6. **CPU 存档/重载**
@@ -611,12 +632,13 @@ ClientTagListHandler → TagRequestPickerScreen
 
 - 标签输出目前仅支持处理样板；合成、切石、锻造样板的输出槽尚未支持标签。
 - 标签输出匹配保守（`T ⊆ S`）；部分重叠的标签输出不会被视为可行路径。
-- 自动请求宿主已做部分适配：当前覆盖 AE2 的 ME Interface、ExtendedAE 的 ME 扩展接口 / ME 超大接口，以及 Data Energistics 的 Data Sanctum Interface 与红石调谐样板供应器；Storage Level Emitter、ME 输入/输出总线与 AdvancedAE 库存输出总线未适配。
-- **ME 输入总线、ME 输出总线与 AdvancedAE 库存输出总线（Stock Export Bus）不做标签兼容**；**ExtendedAE 的扩展输入/输出端口不做额外兼容**（该模组已有标签输入/输出端口）。
-- AdvancedAE 量子计算机、高级处理样板和量子合成器已适配（量子合成器仅支持合成样板、不支持处理样板）；AdvancedAE 库存输出总线未适配；NeoECOAE 兼容层未实现。
+- 自动请求宿主已做部分适配：当前覆盖 AE2 的 ME Interface、Import Bus、Export Bus，ExtendedAE 的 ME 扩展接口 / ME 超大接口，以及 Data Energistics 的 Data Sanctum Interface 与红石调谐样板供应器；Storage Level Emitter 与 AdvancedAE 的总线物品未适配。
+- **AdvancedAE 的 ME 输入输出总线（ImportExportBus）、ME 高级 IO 总线（AdvancedIOBus）、库存输出总线（StockExportBus）不做标签兼容**；**ExtendedAE 的扩展输入/输出端口不做额外兼容**（该模组已有标签输入/输出端口）；AE2 原版 Import Bus / Export Bus 仍支持标签。
+- AdvancedAE 量子计算机、高级处理样板和量子合成器已适配（量子合成器仅支持合成样板、不支持处理样板）；AdvancedAE 总线物品未适配；NeoECOAE 兼容层未实现。
 - Data Energistics 兼容不包含三位一体合成系统；Data Sanctum Interface 的 unlimited 映射槽不做标签聚合；红石自动请求只在标签产出位于主输出/第一输出位置时生效；Data Energistics 长数字确认下的标签请求受 AE2 的 `int` 数量路径限制。
 - AE2 存储槽仍只能存一种物品；Interface 会把未配置的槽位作为标签溢出，但如果所有槽位都被其他配置占用，混合标签池仍受限制。
-- 终端请求标签的选择器只列出存在“直接产出标签”样板的标签；自动请求宿主（接口类）的配置槽选择器在无合成卡时列出全部物品标签，有合成卡时只列出可合成标签。
+- Export Bus 需要合成时每次按 1 个标签单位发起请求。
+- 终端请求标签的选择器只列出存在“直接产出标签”样板的标签；自动请求宿主配置槽在无合成卡时列出全部物品标签，有合成卡（Interface / Export Bus）时只列出可合成标签。
 - AdvancedAE 高级处理样板 tooltip 把标签输入作为输入行显示并替换被覆盖的具体输入（方向后缀如 `(U)` 挂在标签行）；普通 AE2 样板 tooltip 仍使用“标签需求 / 标签产出”属性行。
 - 标签 id 归一规则是：成员集合相同的多个标签取字典序最小 id；改变此规则会影响已编码样板。
 - 标签成员在运行时由数据包/注册表解析；任务运行中修改标签可能导致规划与执行不一致。
