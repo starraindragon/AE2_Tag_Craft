@@ -15,7 +15,7 @@ import appeng.crafting.CraftingTreeProcess;
 import appeng.crafting.inv.CraftingSimulationState;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
 import com.xing_yu_dragon.ae2tagcraft.ae2.CraftingTreeProcessTagExt;
-import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
+import com.xing_yu_dragon.ae2tagcraft.ae2.TagAwarePatternDetails;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -86,7 +86,7 @@ public abstract class CraftingTreeProcessMixin implements CraftingTreeProcessTag
     public void ae2tagcraft$request(CraftingSimulationState inv, long times, List<AEKey> demandKeys)
             throws CraftBranchFailure, InterruptedException {
         CraftingTreeProcess self = (CraftingTreeProcess) (Object) this;
-        if (!(this.details instanceof TaggedPatternDetails tagged) || !tagged.ae2tagcraft$hasTagOutputs()) {
+        if (!(this.details instanceof TagAwarePatternDetails tagged) || !tagged.ae2tagcraft$hasTagOutputs()) {
             ((CraftingTreeProcessAccessor) self).ae2tagcraft$request(inv, times);
             return;
         }

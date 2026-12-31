@@ -1,4 +1,4 @@
-package com.xing_yu_dragon.ae2tagcraft.compat.de;
+package com.xing_yu_dragon.ae2tagcraft.compat.de_support;
 
 import appeng.menu.me.crafting.CraftAmountMenu;
 import appeng.menu.me.crafting.CraftConfirmMenu;
@@ -10,7 +10,8 @@ import java.lang.reflect.Method;
  *
  * <p>本类刻意不引用任何 Data Energistics 类型，因此未安装该模组时也能正常加载。
  * 真正的可选 Mixin、界面和库存适配都放在 {@code compat.de} 包；这里只负责两类
- * 需要在通用 AE2 Mixin 中调用的最小判断。</p>
+ * 需要在通用 AE2 Mixin 中调用的最小判断。本类必须位于 Mixin 包之外，否则核心
+ * Mixin 直接引用它会触发 Mixin 的 mixin-package 限制。</p>
  */
 public final class DataEnergisticsCompat {
 

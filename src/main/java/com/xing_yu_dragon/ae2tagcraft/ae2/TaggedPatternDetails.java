@@ -30,7 +30,7 @@ import java.util.Map;
  * <p>标签部分从原生输入里「扣掉」对应数量的具体物品需求（标签与成员物品混合时，
  * 剩余的具体物品需求会保留），避免双重计数；同标签的多个槽位合并为一条需求。
  */
-public class TaggedPatternDetails implements IPatternDetails {
+public class TaggedPatternDetails implements IPatternDetails, TagAwarePatternDetails {
 
     private final IPatternDetails base;
     private final TagPatternData data;
@@ -43,6 +43,7 @@ public class TaggedPatternDetails implements IPatternDetails {
     private final Map<Integer, ResourceLocation> slotTags;
     private final int[] concretePoolByBase;
     private final Map<ResourceLocation, Integer> tagPoolByTag;
+    private final List<GenericStack> tooltipInputs;
 
     public TaggedPatternDetails(IPatternDetails base, TagPatternData data) {
         this.base = base;
@@ -139,6 +140,33 @@ public class TaggedPatternDetails implements IPatternDetails {
             }
             this.baseToWrapper[b] = pools.stream().mapToInt(Integer::intValue).toArray();
         }
+
+        // Tooltip 输入列表：按原生输入顺序展示，被标签替换的部分直接显示标签键，
+        // 不再保留对应具体物品（否则界面看起来像同时需要具体物品和标签）。
+        List<GenericStack> displayInputs = new ArrayList<>();
+        java.util.Set<Integer> shownTags = new java.util.HashSet<>();
+        for (int b = 0; b < this.baseInputCount; b++) {
+            for (int t : tagsUsedByBase.get(b)) {
+                if (shownTags.add(t)) {
+                    displayInputs.add(new GenericStack(TagKeys.of(tagIds.get(t)), tagAmounts.get(t)));
+                }
+            }
+            int concrete = concreteIndex[b];
+            if (concrete >= 0) {
+                IInput concreteInput = concreteInputs.get(concrete);
+                GenericStack[] possible = concreteInput.getPossibleInputs();
+                if (possible.length > 0) {
+                    displayInputs.add(new GenericStack(possible[0].what(),
+                            possible[0].amount() * concreteInput.getMultiplier()));
+                }
+            }
+        }
+        for (int t = 0; t < tagIds.size(); t++) {
+            if (shownTags.add(t)) {
+                displayInputs.add(new GenericStack(TagKeys.of(tagIds.get(t)), tagAmounts.get(t)));
+            }
+        }
+        this.tooltipInputs = List.copyOf(displayInputs);
 
         // 输出：标签输出替换成虚拟标签键（随机产出该标签的成员）
         Map<ResourceLocation, Long> mergedOutputs = new LinkedHashMap<>();
@@ -355,6 +383,13 @@ public class TaggedPatternDetails implements IPatternDetails {
 
     public TagPatternData data() {
         return data;
+    }
+
+    /**
+     * 用于样板 tooltip 的输入列表：标签输入显示为标签键，且已从具体输入中扣除。
+     */
+    public List<GenericStack> ae2tagcraft$getTooltipInputs() {
+        return this.tooltipInputs;
     }
 
     public IPatternDetails base() {

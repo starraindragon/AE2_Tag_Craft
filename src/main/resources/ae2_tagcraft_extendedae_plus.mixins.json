@@ -1,0 +1,13 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.xing_yu_dragon.ae2tagcraft.compat.extendedaeplus",
+    "compatibilityLevel": "JAVA_21",
+    "plugin": "com.xing_yu_dragon.ae2tagcraft.compat.extendedaeplus.ExtendedAEPlusCompatPlugin",
+    "mixins": [
+        "mixin.StrictMolecularAssemblerPatternMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

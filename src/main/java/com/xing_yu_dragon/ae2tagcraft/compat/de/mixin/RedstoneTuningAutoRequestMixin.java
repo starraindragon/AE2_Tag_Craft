@@ -8,7 +8,7 @@ import appeng.api.networking.crafting.ICraftingService;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.GenericStack;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
-import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
+import com.xing_yu_dragon.ae2tagcraft.ae2.TagAwarePatternDetails;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
@@ -83,10 +83,10 @@ public abstract class RedstoneTuningAutoRequestMixin {
      * 才把请求目标从代表成员提升为标签。其它输出保持原样。
      */
     private static GenericStack ae2tagcraft$tagOutput(IPatternDetails pattern) {
-        if (!(pattern instanceof TaggedPatternDetails tagged)) {
+        if (!(pattern instanceof TagAwarePatternDetails)) {
             return null;
         }
-        List<GenericStack> outputs = tagged.getOutputs();
+        List<GenericStack> outputs = pattern.getOutputs();
         if (outputs.isEmpty()) {
             return null;
         }

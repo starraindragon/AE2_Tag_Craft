@@ -12,7 +12,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 /**
  * 客户端初始化：给自定义标签键注册渲染器。
  */
-@EventBusSubscriber(modid = AE2TagCraft.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = AE2TagCraft.MODID, value = Dist.CLIENT)
 public final class TagKeyClientSetup {
 
     private TagKeyClientSetup() {

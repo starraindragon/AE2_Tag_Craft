@@ -25,8 +25,8 @@ import appeng.me.cluster.implementations.CraftingCPUCluster;
 import appeng.me.service.CraftingService;
 import com.xing_yu_dragon.ae2tagcraft.AE2TagCraft;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
-import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
-import com.xing_yu_dragon.ae2tagcraft.compat.de.DataEnergisticsCompat;
+import com.xing_yu_dragon.ae2tagcraft.ae2.TagAwarePatternDetails;
+import com.xing_yu_dragon.ae2tagcraft.compat.de_support.DataEnergisticsCompat;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
 import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import net.minecraft.core.HolderLookup;
@@ -223,7 +223,7 @@ public abstract class CraftingCpuLogicMixin {
             }
         }
         for (IPatternDetails details : acc.ae2tagcraft$getTasks().keySet()) {
-            if (details instanceof TaggedPatternDetails tagged && tagged.ae2tagcraft$hasTagOutputs()) {
+            if (details instanceof TagAwarePatternDetails tagged && tagged.ae2tagcraft$hasTagOutputs()) {
                 return true;
             }
         }
@@ -542,7 +542,7 @@ public abstract class CraftingCpuLogicMixin {
             }
         }
         for (IPatternDetails details : acc.ae2tagcraft$getTasks().keySet()) {
-            if (details instanceof TaggedPatternDetails tagged && tagged.ae2tagcraft$hasTagOutputs()) {
+            if (details instanceof TagAwarePatternDetails tagged && tagged.ae2tagcraft$hasTagOutputs()) {
                 return true;
             }
         }

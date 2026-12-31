@@ -77,7 +77,7 @@ public final class TagRequestSupport {
                 continue;
             }
             for (IPatternDetails details : craftingService.getCraftingFor(key)) {
-                if (!(details instanceof TaggedPatternDetails tagged) || !tagged.ae2tagcraft$hasTagOutputs()) {
+                if (!(details instanceof TagAwarePatternDetails tagged) || !tagged.ae2tagcraft$hasTagOutputs()) {
                     continue;
                 }
                 for (GenericStack out : details.getOutputs()) {

@@ -7,7 +7,7 @@ import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
 import appeng.me.service.helpers.NetworkCraftingProviders;
 import com.xing_yu_dragon.ae2tagcraft.ae2.AETagKey;
-import com.xing_yu_dragon.ae2tagcraft.ae2.TaggedPatternDetails;
+import com.xing_yu_dragon.ae2tagcraft.ae2.TagAwarePatternDetails;
 import com.xing_yu_dragon.ae2tagcraft.mc.ItemTagMembers;
 import net.minecraft.world.item.Item;
 import org.spongepowered.asm.mixin.Final;
@@ -50,7 +50,7 @@ public abstract class NetworkCraftingProvidersProviderStateMixin {
             Map<IPatternDetails, List<AEKey>> extraByPattern = new HashMap<>();
 
             for (IPatternDetails pattern : this.patterns) {
-                if (!(pattern instanceof TaggedPatternDetails tagged) || !tagged.ae2tagcraft$hasTagOutputs()) {
+                if (!(pattern instanceof TagAwarePatternDetails tagged) || !tagged.ae2tagcraft$hasTagOutputs()) {
                     continue;
                 }
                 GenericStack primary = pattern.getPrimaryOutput();

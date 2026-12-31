@@ -1,0 +1,24 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.xing_yu_dragon.ae2tagcraft.compat.advancedae",
+    "compatibilityLevel": "JAVA_21",
+    "plugin": "com.xing_yu_dragon.ae2tagcraft.compat.advancedae.AdvancedAECompatPlugin",
+    "mixins": [
+        "mixin.AdvCraftingCPULogicInvoker",
+        "mixin.AdvCraftingCPULogicMixin",
+        "mixin.AdvElapsedTimeTrackerInvoker",
+        "mixin.AdvExecutingCraftingJobAccessor",
+        "mixin.AdvTaskProgressAccessor",
+        "mixin.TagPatternsAdvancedAEMixin",
+        "mixin.AdvPatternEncoderMenuMixin",
+        "mixin.AdvProcessingPatternTooltipMixin",
+        "mixin.QuantumCrafterEntityMixin"
+    ],
+    "client": [
+        "mixin.AdvPatternEncoderScreenMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

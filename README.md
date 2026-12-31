@@ -2,7 +2,7 @@
 
 > AE2 附属：让样板支持**标签（tag）**输入与产物，按标签池参与合成计算与自动发货。
 
-- **Minecraft** 1.21.1 · **NeoForge** 21.1.248+ · **AE2** 19.2.18+ · **版本** 1.2.0
+- **Minecraft** 1.21.1 · **NeoForge** 21.1.248+ · **AE2** 19.2.18+ · **版本** 1.3.0
 
 ## 为什么需要这个模组
 
@@ -33,13 +33,13 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 - CPU 停滞（例如旧存档或异常计划中实际产出不满足需求）时仍会把 CPU 库存退回网络，对剩余产出重新计算计划，最多重试 6 次；无法补齐时取消任务而不是卡死；
 - 单产多配方/样板：整批产出都算本次产出；1.1.0 起 CPU 的 `remainingAmount` 按本次实际返回的最终产物数量扣减（与原版 `CraftingCpuLogic.insert` 对齐），未接收部分由网络存储接收，不吞物品。
 
-**自动请求宿主（1.1.0+）**
+**自动请求宿主（1.1.0+；接口类）**
 - ME Interface（方块 + Part）：齿轮数量界面提供“转为请求标签”；接口存储内标签全部成员合计为库存；混合成员会使用未配置的存储槽位作为溢出，缺料时请求标签任意成员；
-- Import Bus：鼠标中键配置槽打开标签选择界面；导入时按标签成员过滤，任意成员都可导入；
-- Export Bus：鼠标中键配置槽打开标签选择界面；正常导出从标签成员中任取可用成员，缺货/仅合成且装有合成卡时请求标签；
-- 配置槽标签选择器：未装合成卡时列出该物品所属的全部标签；装了合成卡（Interface / Export Bus）时只列出至少有一个成员可被合成的标签；Import Bus 没有合成卡，列出全部标签；
-- 标签配置槽可恢复为普通物品；空 Import/Export Bus 配置槽不打开选择器；
-- 未接入 Storage Level Emitter、ExtendedAE、AdvancedAE、NeoECOAE。
+- ExtendedAE 的 ME 扩展接口 / ME 超大接口：复用 AE2 `InterfaceLogic`，标签库存汇总、任意成员出货和缺料自动请求直接沿用接口逻辑（1.3.0 起支持）；
+- 配置槽标签选择器：未装合成卡时列出该物品所属的全部标签；装了合成卡时只列出至少有一个成员可被合成的标签；
+- 标签配置槽可恢复为普通物品；
+- **1.3.0 起不再兼容 ME 输入总线 / ME 输出总线**：中键标签入口和总线标签逻辑已移除；AdvancedAE 的库存输出总线（Stock Export Bus）也不兼容；
+- 未接入 Storage Level Emitter、NeoECOAE；Data Energistics 宿主见下节。
 
 **Data Energistics 兼容（1.2.0+，软依赖，非三位一体）**
 - Data Sanctum Interface（方块、Large Interface、Part）：配置槽支持标签选择；标签库存按物理槽位跨成员汇总，并使用未配置的解锁槽位作为溢出；缺料时优先从网络拉取成员，再按标签发起请求；
@@ -48,6 +48,20 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 - 普通 AE2 合成 CPU：保留 Data Energistics 的虚拟完成与处理样板匹配模式；标签最终产出按成员匹配，虚拟完成的“无输出完成”不会误发给 Requester；
 - 标签请求的「合成数量」确认保留 Data Energistics 的数量模式；「仅合成缺少数量」继续按标签成员池汇总库存；
 - Data Energistics 的三位一体合成系统不在此次兼容范围内。
+
+**AdvancedAE 兼容（1.3.0+，软依赖）**
+- 量子计算机执行层：标签产出等待匹配、最终产物为标签的匹配、Requester 交付修复和停滞重规划已移植到 `AdvCraftingCPULogic` 及任务类；
+- 高级处理样板：带标签的标准 AE2 处理样板可在高级样板编码器中读取并转换为高级处理样板，编辑方向时保留标签数据；输入行显示 `#` 标签标记；
+- 高级处理样板 tooltip：标签输入直接替换被覆盖的具体输入并显示为输入行，例如 `使用: 4 x #c:gems (U)`，不再同时显示被替换的数据水晶，方向后缀 `(U)` 挂在标签行上；标签产出也按标签显示；
+- 量子合成器：带标签的合成样板可用（`TaggedAECraftingPattern` 继承 `AECraftingPattern`）；量子合成器本身只接受合成样板，不接受处理样板；
+- 库存输出总线（Stock Export Bus）不兼容。
+
+**ExtendedAE 兼容（1.3.0+）**
+- ME 扩展接口 / ME 超大接口支持标签配置、按标签池库存和缺料自动请求（复用 AE2 `InterfaceLogic`，无需额外 Mixin）；
+- 不兼容 ExtendedAE 的扩展输入/输出端口（该模组内已有标签输入/输出端口）。
+
+**ExtendedAE-Plus 兼容（1.3.0+，软依赖）**
+- 超级 / 终极超级装配矩阵：保留标签输入的完整成员池，不再被严格分子装配机的单成员检查截断。
 
 **请求标签（请求“标签里的任意一个物品”）**
 - 原版「合成数量」界面新增「转为请求标签」按钮（悬停说明：会返回标签内任意物品）；
@@ -60,11 +74,12 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 
 - 标签输出目前仅支持处理样板（合成 / 切石 / 锻造样板输出槽未开放标签）；
 - 标签输出采用保守匹配（要求 `T ⊆ S`）；部分重叠的标签输出不会作为可行路径；旧存档或异常计划中若实际产出不匹配，会触发重规划兜底；
-- 自动请求宿主的标签支持覆盖 AE2 ME Interface、Import Bus 与 Export Bus；Storage Level Emitter 不是合成请求发起者，本次不接入；
-- ExtendedAE、AdvancedAE 的自动请求宿主尚未适配；
-- Interface 的标签库存跨存储槽位合计，混合成员会自动使用未配置的存储槽位作为溢出；如果所有存储槽位都被其他配置占用，单槽只能存一种物品仍会限制混装。Export Bus 需要合成时每次按 1 个标签单位请求；
+- 自动请求宿主已做部分适配：已支持 AE2 ME Interface、ExtendedAE 的 ME 扩展接口 / ME 超大接口，以及 Data Energistics 的 Data Sanctum Interface 与红石调谐样板供应器；Storage Level Emitter、ME 输入/输出总线与 AdvancedAE 库存输出总线未适配；
+- **ME 输入总线、ME 输出总线、AdvancedAE 库存输出总线不做标签兼容**（1.3.0 已移除/不实现相关入口与逻辑）；**ExtendedAE 的扩展输入/输出端口也不做额外兼容**（该模组已有标签输入/输出端口）；
+- Interface 的标签库存跨存储槽位合计，混合成员会自动使用未配置的存储槽位作为溢出；如果所有存储槽位都被其他配置占用，单槽只能存一种物品仍会限制混装；
 - 终端请求标签的选择界面只列出存在“直接产出标签”样板的标签；自动请求宿主配置槽在未安装合成卡时列出该物品所属的全部标签，安装合成卡时只列出至少有一个成员可被合成的标签；
-- AdvancedAE（高级 AE）的量子计算机使用独立的 `AdvCraftingCPULogic`，目前在量子计算机上标签输出与标签请求无法完成；带方向映射的高级处理样板（`AdvProcessingPattern`）加标签后会丢方向信息；
+- AdvancedAE 量子计算机、高级处理样板与量子合成器已适配，不再属于未支持范围；量子合成器本身只支持合成样板，不支持处理样板；
+- 高级处理样板 tooltip 会把标签输入直接显示在输入行并替换被覆盖的具体物品；普通 AE2 样板 tooltip 仍使用“标签需求 / 标签产出”属性行；
 - 数据能源学（data_energistics）的三位一体合成系统使用独立的规划/执行逻辑，未做适配，也不在当前兼容计划内；
 - Data Sanctum Interface 的 unlimited 映射槽不会做标签聚合；标签库存请使用普通有限配置槽。标签成员溢出需要至少一个未配置的解锁槽位；
 - Data Energistics 的标签请求通过其长数字输入界面确认时，当前仍按 `int` 数量走 AE2 原生确认包；超过 `Integer.MAX_VALUE` 的标签请求数量不在此次兼容范围内；
@@ -75,19 +90,17 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 
 ## 后续开发计划
 
-- **AdvancedAE（高级 AE）兼容**：
-  - 量子计算机执行层：把标签产出等待匹配、最终产物为标签的匹配、交付修复、停滞重规划兜底移植到 `AdvCraftingCPULogic` 及其任务类；
-  - 高级处理样板：标签包装器在 base 为 `AdvProcessingPattern` 时用其子类/代理并实现 `IAdvPatternDetails`，保留方向映射与编码终端加载；
 - 计划界面明确区分具体请求与标签请求；重规划补不齐时给出缺料提示而不是直接取消；
 - **NeoECOAE（ECO）兼容**：适配其独立的合成 CPU/执行与样板处理逻辑，覆盖标签输入、标签输出和标签请求；具体接入方式按 ECO 当前版本的合成 API 评估后实现；
 - 标签输出扩展到合成 / 切石 / 锻造样板（目前仅处理样板）；
 - 补充边界回归测试（多标签/多输出、数量 >64、CPU 任务 NBT 重载、重规划完整流程等）。
+- **明确不再做**：ME 输入总线 / ME 输出总线、AdvancedAE 库存输出总线（Stock Export Bus）、ExtendedAE 扩展输入/输出端口的标签兼容。
 
 ## 依赖
 
 - 必需：AE2 19.2.18+（NeoForge 21.1.248+ / MC 1.21.1）；
-- 软依赖（可选）：Data Energistics 3.3.5+（非三位一体兼容）；NeoECOAE 21.2.3+（适配层未实现，在后续兼容计划中）；
-- 开发环境：把 AE2、NeoECOAE、LDLib2、Data Energistics 以及 runClient/runServer 需要的依赖放入 `devmods/`（该目录已被 Git 忽略）；也可以用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。
+- 软依赖（可选）：Data Energistics 3.3.5+（非三位一体兼容）；AdvancedAE 1.6.12+（量子计算机、高级处理样板、量子合成器）；ExtendedAE-Plus 1.6.3+（超级/终极超级装配矩阵）；ExtendedAE 2.2.41+（仅利用其接口复用 AE2 逻辑，无额外 Mixin）；NeoECOAE 21.2.3+（适配层未实现，在后续兼容计划中）；
+- 开发环境：把 AE2、NeoECOAE、LDLib2、Data Energistics、AdvancedAE、ExtendedAE、ExtendedAE-Plus 以及它们需要的依赖（geckolib、ae2wtlib、Glodium 等）和 runClient/runServer 需要的依赖放入 `devmods/`（该目录已被 Git 忽略）；也可以用 `-Pae2tagcraft.modsDir=/path/to/mods` 指向整合包 `mods` 目录。
 
 ## 测试数据
 
@@ -109,7 +122,7 @@ AE2 的样板只认**具体物品**，但原版和模组的配方、机器大量
 # Windows 使用 gradlew.bat
 ```
 
-产物：`build/libs/ae2_tagcraft-1.2.0.jar`
+产物：`build/libs/ae2_tagcraft-1.3.0.jar`
 
 ## 许可
 

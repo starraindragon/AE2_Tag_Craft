@@ -15,7 +15,7 @@ public final class TagPatterns {
     private TagPatterns() {
     }
 
-    private static TaggedPatternDetails create(IPatternDetails base, TagPatternData data) {
+    private static IPatternDetails create(IPatternDetails base, TagPatternData data) {
         if (base instanceof IMolecularAssemblerSupportedPattern) {
             return new TaggedMolecularPatternDetails(base, data);
         }
@@ -39,7 +39,7 @@ public final class TagPatterns {
             return null;
         }
         // encoded.decode 本身已被 EncodedPatternItemMixin 包装过，避免重复包装
-        if (base instanceof TaggedPatternDetails) {
+        if (base instanceof TagAwarePatternDetails) {
             return base;
         }
         return create(base, data);
@@ -47,7 +47,7 @@ public final class TagPatterns {
 
     /** 对已经解出来的原生样板再包一层（避免重复包装）。 */
     public static IPatternDetails wrapDecoded(AEItemKey what, IPatternDetails base) {
-        if (what == null || base == null || base instanceof TaggedPatternDetails) {
+        if (what == null || base == null || base instanceof TagAwarePatternDetails) {
             return null;
         }
         TagPatternData data = what.get(TagPatternComponents.TAG_PATTERN.get());

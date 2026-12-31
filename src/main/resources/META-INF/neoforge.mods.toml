@@ -4,7 +4,7 @@ license="AGPL-3.0-or-later"
 
 [[mods]]
 modId="ae2_tagcraft"
-version="1.2.0"
+version="1.3.0"
 displayName="AE2 Tag Craft"
 authors="xing_yu_dragon"
 description='''
@@ -17,6 +17,12 @@ config="ae2_tagcraft.mixins.json"
 
 [[mixins]]
 config="ae2_tagcraft_de.mixins.json"
+
+[[mixins]]
+config="ae2_tagcraft_advanced_ae.mixins.json"
+
+[[mixins]]
+config="ae2_tagcraft_extendedae_plus.mixins.json"
 
 [[dependencies.ae2_tagcraft]]
     modId="neoforge"
@@ -52,5 +58,21 @@ config="ae2_tagcraft_de.mixins.json"
     modId="data_energistics"
     type="optional"
     versionRange="[3.3.5,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# AdvancedAE compatibility is optional; the mod must still load without it.
+[[dependencies.ae2_tagcraft]]
+    modId="advanced_ae"
+    type="optional"
+    versionRange="[1.6.12,)"
+    ordering="AFTER"
+    side="BOTH"
+
+# ExtendedAE-Plus compatibility is optional; the mod must still load without it.
+[[dependencies.ae2_tagcraft]]
+    modId="extendedae_plus"
+    type="optional"
+    versionRange="[1.6.3,)"
     ordering="AFTER"
     side="BOTH"
